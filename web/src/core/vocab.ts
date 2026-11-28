@@ -38,6 +38,9 @@ const PROTECTED = new Set([
   'after', 'and', 'add', 'at', 'back', 'box', 'change', 'clear', 'colour', 'color', 'end', 'find',
   'first', 'for', 'green', 'last', 'list', 'make', 'next', 'pause', 'play', 'red', 'blue',
   'show', 'side', 'sides', 'start', 'the', 'with', 'yellow', 'search', 'into', 'value', 'values',
+  // Command verbs one or two letters away from a teaching word ("replace" vs "replay").
+  'replace', 'update', 'append', 'push', 'place', 'put', 'remove', 'delete', 'erase', 'sorted',
+  'using', 'insert', 'linear', 'inside', 'faster', 'slower', 'lower', 'master',
 ]);
 
 /** Classic Levenshtein edit distance. */

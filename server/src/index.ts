@@ -1,7 +1,9 @@
+import Anthropic from '@anthropic-ai/sdk';
 import express from 'express';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseWithClaude } from './parse.js';
 
 const PORT = Number(process.env.PORT ?? 3000);
 // A key copied straight from .env.example ("your-...-here") counts as not set.
@@ -31,10 +33,10 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
-// LLM fallback for sentences the rule parser misses. Wired to Claude in T32;
-// until then, and always when no key is set, it reports "key not set".
-app.post('/api/parse', (req, res) => {
-  const text = typeof req.body?.text === 'string' ? req.body.text : '';
+// LLM fallback for sentences the rule parser misses (T32). Without a key it
+// answers "key not set" and the browser keeps using the rule parser alone.
+app.post('/api/parse', async (req, res) => {
+  const text = typeof req.body?.text === 'string' ? req.body.text.trim().slice(0, 300) : '';
   if (!text) {
     res.status(400).json({ error: 'text required' });
     return;
@@ -43,7 +45,23 @@ app.post('/api/parse', (req, res) => {
     res.json({ error: 'key not set' });
     return;
   }
-  res.status(501).json({ error: 'not implemented' });
+  try {
+    res.json(await parseWithClaude(ANTHROPIC_API_KEY, text));
+  } catch (err) {
+    // Most specific first. The browser treats any error as "not understood".
+    if (err instanceof Anthropic.AuthenticationError) {
+      console.error('[boardbol] /api/parse: invalid ANTHROPIC_API_KEY');
+      res.status(502).json({ error: 'invalid key' });
+    } else if (err instanceof Anthropic.RateLimitError) {
+      res.status(503).json({ error: 'rate limited' });
+    } else if (err instanceof Anthropic.APIError) {
+      console.error(`[boardbol] /api/parse: API error ${err.status}: ${err.message}`);
+      res.status(502).json({ error: 'llm error' });
+    } else {
+      console.error('[boardbol] /api/parse:', err);
+      res.status(500).json({ error: 'llm unavailable' });
+    }
+  }
 });
 
 app.use('/api', (_req, res) => {

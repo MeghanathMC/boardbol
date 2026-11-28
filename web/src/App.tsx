@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { usePlayer } from './player/usePlayer';
+import { fetchAiStatus } from './providers/llm/apiParse';
 import { WebSpeechProvider } from './providers/speech/webspeech';
 import { WebTTS } from './providers/tts/webtts';
 import { useBoard } from './store/board';
@@ -25,6 +26,7 @@ export function App() {
 
   useEffect(() => {
     configureReplies({ tts: new WebTTS() });
+    void fetchAiStatus().then((status) => useBoard.getState().setAiStatus(status));
   }, []);
 
   // Speech -> interim caption, or the full pipeline for final results.

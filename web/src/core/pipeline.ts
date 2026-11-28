@@ -145,6 +145,11 @@ export function createPipeline(deps: PipelineDeps) {
 
     if (intent.scene && SCENE_ACTIONS.has(intent.action)) {
       const scene = deps.getScene(intent.scene);
+      // A model's guess must match the scene's params shape before it can draw anything.
+      if (scene && intent.source === 'llm' && !scene.schema.safeParse(intent.params).success) {
+        deps.reply({ key: 'unsupported', tone: 'info' }, intent);
+        return { kind: 'unknown' };
+      }
       if (scene) {
         const v = scene.validate(intent.params, board);
         if (!v.ok) {

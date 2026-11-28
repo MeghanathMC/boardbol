@@ -7,6 +7,7 @@ import { createPipeline } from '../core/pipeline';
 import { fixVocab } from '../core/vocab';
 import { stripWake } from '../core/wake';
 import type { Intent, Reply } from '../core/types';
+import { ApiParseLLM } from '../providers/llm/apiParse';
 import { ALL_RULES, getScene } from '../scenes/registry';
 import { useBoard } from './board';
 import { deliver, stopSpeaking } from './replies';
@@ -139,4 +140,6 @@ export const pipeline = createPipeline({
     say(reply, intent);
   },
   setPending: (p) => useBoard.getState().setPending(p),
+  // Claude fallback: only asked when no rule matched and the server has a key.
+  llm: new ApiParseLLM(() => useBoard.getState().aiStatus === 'ready'),
 });

@@ -175,6 +175,25 @@ describe('pipeline', () => {
     expect(t.applied.at(-1)).toMatchObject({ control: 'pause', source: 'llm' });
   });
 
+  it('rejects an LLM guess whose params do not fit the scene schema', async () => {
+    const llm = {
+      parse: async (): Promise<Intent | null> => ({
+        action: 'create',
+        scene: 'array',
+        params: { values: 'five to fourteen' },
+        language: 'en',
+        confidence: 0.75,
+        source: 'llm',
+        corrected: [],
+        raw: '',
+      }),
+    };
+    const t = setup(board(), llm);
+    expect((await t.say('Board, conjure some boxes please')).kind).toBe('unknown');
+    expect(t.applied).toEqual([]);
+    expect(t.replies.at(-1)?.key).toBe('unsupported');
+  });
+
   it('demo input goes through the same path', async () => {
     const t = setup();
     const out = await t.pipeline.handleUtterance(

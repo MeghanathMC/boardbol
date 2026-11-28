@@ -37,6 +37,8 @@ export interface UiState {
   /** Language of the last understood command, for the EN / HI / MIX badge. */
   lastLanguage: Language;
   cheatSheetOpen: boolean;
+  /** Whether the optional Claude fallback has a key on the server. */
+  aiStatus: 'unknown' | 'ready' | 'key not set';
 }
 
 export interface BoardActions {
@@ -70,6 +72,7 @@ export interface BoardActions {
   setLastLanguage(lang: Language): void;
   noteIntent(intent: Intent): void;
   toggleCheatSheet(open?: boolean): void;
+  setAiStatus(status: UiState['aiStatus']): void;
 }
 
 export type BoardStore = BoardState & UiState & BoardActions;
@@ -114,6 +117,7 @@ export function initialBoardState(): BoardState & UiState {
     title: '',
     lastLanguage: 'en',
     cheatSheetOpen: false,
+    aiStatus: 'unknown',
   };
 }
 
@@ -300,6 +304,10 @@ export const useBoard = create<BoardStore>()((set, get) => ({
 
   toggleCheatSheet(open) {
     set((s) => ({ cheatSheetOpen: open ?? !s.cheatSheetOpen }));
+  },
+
+  setAiStatus(aiStatus) {
+    set({ aiStatus });
   },
 }));
 

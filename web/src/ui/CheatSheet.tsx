@@ -9,6 +9,7 @@ const EXAMPLE_KEYS = ['cheat.ex1', 'cheat.ex2', 'cheat.ex3', 'cheat.ex4', 'cheat
 export function CheatSheet() {
   const open = useBoard((s) => s.cheatSheetOpen);
   const toggle = useBoard((s) => s.toggleCheatSheet);
+  const aiStatus = useBoard((s) => s.aiStatus);
 
   useEffect(() => {
     if (!open) return;
@@ -36,6 +37,11 @@ export function CheatSheet() {
           </li>
         ))}
       </ul>
+      {aiStatus !== 'unknown' && (
+        <p className={`ai-badge ${aiStatus === 'ready' ? 'is-on' : ''}`}>
+          {t(aiStatus === 'ready' ? 'ai.ready' : 'ai.keyNotSet')}
+        </p>
+      )}
     </div>
   );
 }

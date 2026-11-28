@@ -1,0 +1,58 @@
+import { useState } from 'react';
+import { t } from '../core/messages';
+import { useBoard } from '../store/board';
+import { LogoMark } from './icons';
+
+/** Top left: logo, board title (click to rename), current scene name. */
+export function TitlePill() {
+  const title = useBoard((s) => s.title);
+  const scene = useBoard((s) => s.scene);
+  const setTitle = useBoard((s) => s.setTitle);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState('');
+
+  const commit = () => {
+    setTitle(draft.trim());
+    setEditing(false);
+  };
+
+  return (
+    <div className="panel title-pill">
+      <LogoMark />
+      {editing ? (
+        <input
+          className="title-input"
+          value={draft}
+          autoFocus
+          aria-label={t('renameBoard')}
+          placeholder={t('untitled')}
+          maxLength={60}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') commit();
+            if (e.key === 'Escape') setEditing(false);
+          }}
+        />
+      ) : (
+        <button
+          type="button"
+          className="title-button"
+          title={t('renameBoard')}
+          onClick={() => {
+            setDraft(title);
+            setEditing(true);
+          }}
+        >
+          {title || t('untitled')}
+        </button>
+      )}
+      {scene && (
+        <>
+          <span className="title-sep" aria-hidden="true" />
+          <span className="title-scene">{t(`scene.${scene}`)}</span>
+        </>
+      )}
+    </div>
+  );
+}

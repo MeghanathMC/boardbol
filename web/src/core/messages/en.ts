@@ -74,6 +74,33 @@ export const en = {
   // Captions
   'caption.start': 'Say “Board” and a command',
   'caption.demo': 'Demo',
+
+  // Pipeline replies
+  didntCatch: 'Didn’t catch that — say it again?',
+  unsupported:
+    'I can draw arrays, searches, linked lists and right triangles. Try: Board, binary search for 12.',
+  heard: '“{text}”',
+
+  // Playback and history replies
+  speed: 'Speed {speed}x',
+  paused: 'Paused',
+  playing: 'Playing',
+  nextStep: 'Next step',
+  prevStep: 'Back one step',
+  replaying: 'Replaying',
+  noSteps: 'Nothing to play yet',
+  undone: 'Undone',
+  redone: 'Redone',
+  nothingToUndo: 'Nothing to undo',
+  nothingToRedo: 'Nothing to redo',
+  cleared: 'Cleared',
+  explainOn: 'I’ll explain each step',
+  explainOff: 'Explanations off',
+
+  // Mic problems (T31 turns these into banners)
+  micBlocked: 'Allow microphone access in Chrome to use BoardBol',
+  unsupportedBrowser: 'Voice needs Chrome or Edge. You can still watch the demo.',
+  network: 'Voice needs internet. Reconnect to continue.',
 } as const;
 
 export type EnKey = keyof typeof en;

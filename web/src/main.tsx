@@ -8,8 +8,12 @@ import './ui/ui.css';
 
 useBoard.getState().setTheme(loadThemeChoice());
 
-// Dev-only handle for poking the store from the browser console.
-if (import.meta.env.DEV) (window as unknown as { __board: typeof useBoard }).__board = useBoard;
+// Dev-only handles for poking the store and pipeline from the browser console.
+if (import.meta.env.DEV) {
+  void import('./store/pipeline').then(({ pipeline }) => {
+    Object.assign(window, { __board: useBoard, __pipeline: pipeline });
+  });
+}
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');

@@ -1,0 +1,116 @@
+/**
+ * Connects the pure pipeline to the store. This is the only place that turns
+ * an Intent into store changes and captions.
+ */
+import { normalize } from '../core/normalize';
+import { createPipeline } from '../core/pipeline';
+import { fixVocab } from '../core/vocab';
+import { stripWake } from '../core/wake';
+import type { Intent, Reply } from '../core/types';
+import { ALL_RULES } from '../scenes/allRules';
+import { useBoard } from './board';
+
+const HEARD_FLASH_MS = 1200;
+const ERROR_FLASH_MS = 3000;
+
+let micTimer: number | undefined;
+
+/** Show a brief mic state ("Heard you", "Didn't catch that"), then go back to listening. */
+function flashMic(state: 'heard' | 'error', ms: number): void {
+  const { mic, setMic } = useBoard.getState();
+  if (mic === 'off') return;
+  setMic(state);
+  window.clearTimeout(micTimer);
+  micTimer = window.setTimeout(() => {
+    if (useBoard.getState().mic !== 'off') useBoard.getState().setMic('listening');
+  }, ms);
+}
+
+/** The command as understood: wake word gone, normalised, misheard words fixed. */
+function understood(intent: Intent): string {
+  return fixVocab(normalize(stripWake(intent.raw) ?? intent.raw).text).text;
+}
+
+function say(reply: Reply, intent?: Intent): void {
+  useBoard.getState().showReply(reply, intent?.corrected);
+}
+
+function applyControl(intent: Intent): void {
+  const s = useBoard.getState();
+  const hasSteps = s.steps.length > 1;
+  switch (intent.control) {
+    case 'slower':
+      s.slower();
+      say({ key: 'speed', vars: { speed: useBoard.getState().speed } }, intent);
+      return;
+    case 'faster':
+      s.faster();
+      say({ key: 'speed', vars: { speed: useBoard.getState().speed } }, intent);
+      return;
+    case 'pause':
+      s.pause();
+      say({ key: 'paused' }, intent);
+      return;
+    case 'play':
+      if (!hasSteps) return say({ key: 'noSteps' }, intent);
+      s.play();
+      say({ key: 'playing' }, intent);
+      return;
+    case 'next':
+      if (!hasSteps) return say({ key: 'noSteps' }, intent);
+      s.pause();
+      s.next();
+      say({ key: 'nextStep' }, intent);
+      return;
+    case 'back':
+      if (!hasSteps) return say({ key: 'noSteps' }, intent);
+      s.back();
+      say({ key: 'prevStep' }, intent);
+      return;
+    case 'replay':
+      if (!hasSteps) return say({ key: 'noSteps' }, intent);
+      s.replay();
+      say({ key: 'replaying' }, intent);
+      return;
+  }
+}
+
+/** Perform a validated intent. Scene actions are wired in M3 (T20–T27). */
+function apply(intent: Intent): void {
+  const s = useBoard.getState();
+  s.noteIntent(intent);
+  flashMic('heard', HEARD_FLASH_MS);
+
+  switch (intent.action) {
+    case 'control':
+      return applyControl(intent);
+    case 'undo':
+      return say({ key: s.undo() ? 'undone' : 'nothingToUndo' }, intent);
+    case 'redo':
+      return say({ key: s.redo() ? 'redone' : 'nothingToRedo' }, intent);
+    case 'clear':
+      s.clear();
+      return say({ key: 'cleared' }, intent);
+    case 'explain': {
+      const on = intent.params.on !== false;
+      s.setNarrate(on);
+      return say({ key: on ? 'explainOn' : 'explainOff' }, intent);
+    }
+    default:
+      // create / run / edit / sort: scenes arrive in M3. Echo what was understood.
+      say({ key: 'heard', vars: { text: understood(intent) } }, intent);
+  }
+}
+
+export const pipeline = createPipeline({
+  rules: ALL_RULES,
+  getBoard: () => useBoard.getState(),
+  getScene: () => undefined,
+  apply,
+  reply(reply, intent) {
+    if (intent) useBoard.getState().noteIntent(intent);
+    if (reply.key === 'didntCatch') flashMic('error', ERROR_FLASH_MS);
+    say(reply, intent);
+  },
+  setPending: (p) => useBoard.getState().setPending(p),
+});

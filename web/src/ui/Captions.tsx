@@ -8,9 +8,18 @@ const FADE_AFTER_MS = 4000;
 function withCorrections(text: string, corrected: string[] | undefined) {
   if (!corrected?.length) return text;
   const fixes = new Set(corrected.map((w) => w.toLowerCase()));
-  return text.split(/(\s+)/).map((part, i) =>
-    fixes.has(part.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')) ? <u key={i}>{part}</u> : part,
-  );
+  return text.split(/(\s+)/).map((part, i) => {
+    // Underline only the word, not quotes or commas stuck to it.
+    const [, lead = '', word = '', trail = ''] = /^([^\p{L}\p{N}]*)(.*?)([^\p{L}\p{N}]*)$/u.exec(part) ?? [];
+    if (!fixes.has(word.toLowerCase())) return part;
+    return (
+      <span key={i}>
+        {lead}
+        <u>{word}</u>
+        {trail}
+      </span>
+    );
+  });
 }
 
 /**

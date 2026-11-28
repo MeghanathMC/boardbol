@@ -1,5 +1,7 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
+import { WebSpeechProvider } from './providers/speech/webspeech';
 import { useBoard } from './store/board';
+import { pipeline } from './store/pipeline';
 import { useTheme } from './theme/useTheme';
 import { Canvas } from './ui/Canvas';
 import { Captions } from './ui/Captions';
@@ -13,17 +15,60 @@ import { ZoomPanel } from './ui/ZoomPanel';
 export function App() {
   const theme = useBoard((s) => s.theme);
   const resolvedTheme = useTheme(theme);
+  const speech = useMemo(() => new WebSpeechProvider(), []);
 
-  // T12 replaces this with the speech provider; for now it only flips the state.
+  // Speech -> interim caption, or the full pipeline for final results.
+  useEffect(() => {
+    const offResult = speech.onResult((r) => {
+      const { setInterim } = useBoard.getState();
+      if (!r.isFinal) {
+        setInterim(r.alternatives[0]?.transcript ?? '');
+        return;
+      }
+      setInterim('');
+      void pipeline.handleUtterance(r.alternatives);
+    });
+    const offError = speech.onError((e) => {
+      const s = useBoard.getState();
+      if (e === 'no-speech' || e === 'unknown') return;
+      if (e === 'not-allowed') {
+        s.setMic('off');
+        s.setBanner('micBlocked');
+        s.showReply({ key: 'micBlocked', tone: 'warn' });
+      } else if (e === 'unsupported') {
+        s.setMic('off');
+        s.setBanner('unsupportedBrowser');
+        s.showReply({ key: 'unsupportedBrowser', tone: 'warn' });
+      } else if (e === 'network') {
+        s.setBanner('network');
+        s.showReply({ key: 'network', tone: 'warn' });
+      }
+    });
+    return () => {
+      offResult();
+      offError();
+      speech.stop();
+    };
+  }, [speech]);
+
   const toggleMic = useCallback(() => {
-    const { mic, setMic, showReply } = useBoard.getState();
-    if (mic === 'off') {
-      setMic('listening');
-      showReply({ key: 'caption.start' });
+    const s = useBoard.getState();
+    if (s.mic === 'off') {
+      if (!speech.isSupported()) {
+        s.setBanner('unsupportedBrowser');
+        s.showReply({ key: 'unsupportedBrowser', tone: 'warn' });
+        return;
+      }
+      s.setBanner(null);
+      speech.start(s.lang);
+      s.setMic('listening');
+      s.showReply({ key: 'caption.start' });
     } else {
-      setMic('off');
+      speech.stop();
+      s.setMic('off');
+      s.setInterim('');
     }
-  }, []);
+  }, [speech]);
 
   // T33 wires demo mode through handleUtterance.
   const runDemo = useCallback(() => {}, []);

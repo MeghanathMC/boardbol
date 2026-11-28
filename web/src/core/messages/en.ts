@@ -97,6 +97,16 @@ export const en = {
   explainOn: 'I’ll explain each step',
   explainOff: 'Explanations off',
 
+  // Labels drawn on the canvas (CS terms stay in English in every language)
+  'label.low': 'low',
+  'label.high': 'high',
+  'label.mid': 'mid',
+  'label.i': 'i',
+  'label.null': 'null',
+  'label.crossed': 'low > high',
+  'label.cUnknown': 'c = ?',
+  'label.c': 'c = {c}',
+
   // Array
   'arr.range': 'Array of {n}: {first} to {last}',
   'arr.list': 'Array of {n}: {list}',
@@ -153,7 +163,32 @@ export const en = {
   'rt.hyp': '{a}² + {b}² = {a2} + {b2} = {c2} = {c}²',
   'rt.hypRoot': '{a}² + {b}² = {a2} + {b2} = {c2}, so c = √{c2} ≈ {c}',
 
-  // Mic problems (T31 turns these into banners)
+  // Narration ("Board, explain while you run"): spoken wording for each step.
+  // A key without a .say version is spoken from its caption.
+  'arr.range.say': 'Here is an array of {n} numbers, from {first} to {last}.',
+  'bs.setup.say': 'We are looking for {target}. Low starts at index {low}, high at index {high}.',
+  'bs.right.say': 'Mid is {value}. {target} is bigger, so we drop the left half.',
+  'bs.left.say': 'Mid is {value}. {target} is smaller, so we drop the right half.',
+  'bs.hit.say': 'Mid is {value}. That is {target}. Found it!',
+  'bs.crossed.say': 'Low has crossed high, so {target} is not in the array.',
+  'ls.check.say': 'Index {index} is {value}. Not {target}, move on.',
+  'ls.hit.say': 'Index {index} is {value}. Found {target}!',
+  'ls.end.say': 'We checked every box. {target} is not here.',
+  'll.drawn.say': 'Here is the linked list.',
+  'll.newNode.say': 'First, make a new node with {value}.',
+  'll.connect.say': 'Point the new node to {next}, so we keep the rest of the list.',
+  'll.repoint.say': 'Now point {after} to the new node. Inserted.',
+  'rt.triangle.say': 'A right triangle with legs {a} and {b}. What is the hypotenuse?',
+  'rt.squareA.say': 'The square on side {a} has area {a2}.',
+  'rt.squareB.say': 'The square on side {b} has area {b2}.',
+  'rt.hyp.say': '{a2} plus {b2} is {c2}. So the hypotenuse is {c}.',
+  'rt.hypRoot.say': '{a2} plus {b2} is {c2}. So the hypotenuse is about {c}.',
+
+  // Mic problems and banners
+  'banner.demo': 'Watch the demo',
+  'banner.close': 'Dismiss',
+  'ai.keyNotSet': 'AI fallback: key not set',
+  'ai.ready': 'AI fallback: on',
   micBlocked: 'Allow microphone access in Chrome to use BoardBol',
   unsupportedBrowser: 'Voice needs Chrome or Edge. You can still watch the demo.',
   network: 'Voice needs internet. Reconnect to continue.',

@@ -29,7 +29,7 @@ export function LinearSearchRenderer({ step, animate, speed }: RendererProps<LsS
         x={L.cx(d.at)}
         tipY={L.y0 - 12}
         direction="down"
-        label="i"
+        label={t('label.i')}
         enterFrom={d.at === 0 && tm.animate ? { y: -40, opacity: 0 } : false}
         transition={tm.t(0, SLIDE)}
       />

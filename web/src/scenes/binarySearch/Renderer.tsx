@@ -48,7 +48,7 @@ export function BinarySearchRenderer({ step, animate, speed }: RendererProps<BsS
           x={L.cx(d.mid)}
           tipY={above}
           direction="down"
-          label="mid"
+          label={t('label.mid')}
           colour="var(--text)"
           enterFrom={tm.animate ? { y: -40, opacity: 0 } : false}
           transition={tm.t(MID_DROP, 0.25)}
@@ -59,7 +59,7 @@ export function BinarySearchRenderer({ step, animate, speed }: RendererProps<BsS
         x={L.cx(d.nextLow)}
         tipY={below}
         direction="up"
-        label="low"
+        label={t('label.low')}
         nudge={same ? -22 : 0}
         enterFrom={step.id === 'bs.setup' && tm.animate ? { y: 40, opacity: 0 } : false}
         transition={step.id === 'bs.setup' ? tm.t(0.2, 0.35) : tm.t(SHRINK, 0.3)}
@@ -68,7 +68,7 @@ export function BinarySearchRenderer({ step, animate, speed }: RendererProps<BsS
         x={L.cx(d.nextHigh)}
         tipY={below}
         direction="up"
-        label="high"
+        label={t('label.high')}
         nudge={same ? 22 : 0}
         enterFrom={step.id === 'bs.setup' && tm.animate ? { y: 40, opacity: 0 } : false}
         transition={step.id === 'bs.setup' ? tm.t(0.35, 0.35) : tm.t(SHRINK, 0.3)}
@@ -86,7 +86,7 @@ export function BinarySearchRenderer({ step, animate, speed }: RendererProps<BsS
           animate={{ opacity: 1 }}
           transition={tm.t(0.4, 0.3)}
         >
-          low &gt; high
+          {t('label.crossed')}
         </motion.text>
       )}
     </g>

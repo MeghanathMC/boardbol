@@ -107,7 +107,7 @@ export function buildBinarySteps(p: SearchParams): Step<BsStepData>[] {
     id: 'bs.crossed',
     data: { ...base, phase: 'crossed', low, high, nextLow: low, nextHigh: high },
     captionKey: 'bs.crossed',
-    captionVars: { low, high },
+    captionVars: { low, high, target },
     reply: { key: 'bs.notFound', vars: { target }, tone: 'warn' },
   });
   return steps;

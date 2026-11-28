@@ -1,3 +1,4 @@
+import { t } from '../../core/messages';
 import { motion } from 'framer-motion';
 import { timing, type Timing } from '../shared/anim';
 import { STAGE_W } from '../shared/stage';
@@ -213,7 +214,7 @@ export function LinkedListRenderer({ step, animate, speed }: RendererProps<LlSte
         animate={{ opacity: 1, x: nullPt.x, y: nullPt.y }}
         transition={build ? tm.t(d.values.length * NODE_BUILD_S, 0.25) : tm.t(settle, 0.5)}
       >
-        null
+        {t('label.null')}
       </motion.text>
     </g>
   );

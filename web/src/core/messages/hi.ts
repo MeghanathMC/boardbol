@@ -1,0 +1,99 @@
+/**
+ * Hinglish catalogue (T28), in Roman script with numbers as digits, used when
+ * a command was spoken in Hindi or Hinglish. Any key missing here falls back
+ * to English. Placeholders must match en.ts (a test checks this).
+ */
+export const hi: Partial<Record<string, string>> = {
+  // Captions and status
+  'caption.start': '“Board” boliye, phir command',
+  emptyHint: '“Board, 10 elements ka array banao, 5 se 14” boliye',
+
+  // Pipeline replies
+  didntCatch: 'Samajh nahi aaya — phir se boliye?',
+  unsupported:
+    'Main array, search, linked list aur right triangle bana sakta hoon. Boliye: Board, 12 ko search karo.',
+
+  // Playback and history
+  speed: 'Speed {speed}x',
+  paused: 'Ruk gaya',
+  playing: 'Chal raha hai',
+  nextStep: 'Agla step',
+  prevStep: 'Ek step peeche',
+  replaying: 'Phir se chal raha hai',
+  noSteps: 'Abhi chalane ko kuch nahi hai',
+  undone: 'Wapas kar diya',
+  redone: 'Phir se kar diya',
+  nothingToUndo: 'Wapas karne ko kuch nahi',
+  nothingToRedo: 'Phir se karne ko kuch nahi',
+  cleared: 'Board saaf',
+  explainOn: 'Main har step samjhaunga',
+  explainOff: 'Samjhana band',
+
+  // Step panel
+  'step.counter': 'Step {n} / {total}',
+
+  // Array
+  'arr.range': '{n} ka array: {first} se {last}',
+  'arr.list': '{n} ka array: {list}',
+  'arr.changed': '{from} ko {to} kar diya',
+  'arr.added': '{value} end mein jod diya',
+  'arr.coloured': 'Index {index} ko {colour} kar diya',
+  'arr.sorted': 'Sort ho gaya: {list}',
+  askValues: 'Kitne elements, aur kaun se numbers?',
+  askValuesCount: 'Array mein kaun se {count} numbers daalun?',
+  tooMany: 'Main 16 boxes tak dikha sakta hoon',
+  noArray: 'Pehle array banao. Boliye: Board, 5 elements ka array banao, 1 se 5.',
+  valueNotFound: '{value} array mein nahi hai',
+  indexOut: 'Index {index} nahi hai. Index 0 se {last} tak hain.',
+  colourTarget: 'Kaun sa box colour karun?',
+
+  // Searches
+  askTarget: 'Kaun sa number dhoondhun?',
+  find: '{target} dhoondho',
+  notSorted: 'Yeh array sorted nahi hai. Pehle boliye “Board, sort karo”.',
+  'bs.setup': '{target} dhoondho: low = {low}, high = {high}',
+  'bs.right': 'mid = {mid}: {value} < {target} → right jao',
+  'bs.left': 'mid = {mid}: {value} > {target} → left jao',
+  'bs.hit': 'mid = {mid}: {value} = {target} → mil gaya',
+  'bs.crossed': 'low {low} > high {high} → yahan nahi hai',
+  'bs.found': '{target} mila, index {index} par, {checks} steps mein',
+  'bs.notFound': '{target} array mein nahi hai — low ne high ko cross kar diya',
+  'ls.check': 'index {index}: {value} = {target}? nahi',
+  'ls.hit': 'index {index}: {value} = {target} → mil gaya',
+  'ls.end': 'Saare {n} check kiye — {target} nahi mila',
+  'ls.found': '{target} mila, index {index} par, {checks} checks ke baad',
+  'ls.notFound': '{target} array mein nahi hai',
+
+  // Linked list
+  askList: 'Linked list mein kaun se numbers daalun?',
+  listTooLong: 'Main 8 nodes tak dikha sakta hoon',
+  noList: 'Pehle linked list banao. Boliye: Board, linked list 3, 7, 9.',
+  afterMissing: '{after} list mein nahi hai',
+  'll.drawn': 'Linked list: {list}',
+  'll.inserted': '{value} ko {after} ke baad daal diya',
+
+  // Right triangle
+  askSides: 'Do chhoti sides kitni hain?',
+  sideRange: 'Sides 1 se 12 tak ho sakti hain',
+  'rt.triangle': 'Sides {a} aur {b}. Hypotenuse c = ?',
+
+  // Narration
+  'bs.setup.say': 'Hum {target} dhoondh rahe hain. Low index {low} par, high index {high} par.',
+  'bs.right.say': 'Mid {value} hai. {target} bada hai, toh left half hata do.',
+  'bs.left.say': 'Mid {value} hai. {target} chhota hai, toh right half hata do.',
+  'bs.hit.say': 'Mid {value} hai. Yahi {target} hai. Mil gaya!',
+  'bs.crossed.say': 'Low ne high ko cross kar diya, toh {target} array mein nahi hai.',
+  'ls.check.say': 'Index {index} par {value} hai. {target} nahi, aage chalo.',
+  'ls.hit.say': 'Index {index} par {value} hai. {target} mil gaya!',
+  'ls.end.say': 'Har box check kiya. {target} nahi hai.',
+  'll.newNode.say': 'Pehle {value} ka naya node banao.',
+  'll.connect.say': 'Naye node ko {next} se jodo, taaki baaki list na khoye.',
+  'll.repoint.say': 'Ab {after} ko naye node se jodo. Ho gaya.',
+  'rt.hyp.say': '{a2} plus {b2} barabar {c2}. Toh hypotenuse {c} hai.',
+
+  // Banners
+  micBlocked: 'BoardBol ke liye Chrome mein microphone allow karein',
+  unsupportedBrowser: 'Voice ke liye Chrome ya Edge chahiye. Demo phir bhi dekh sakte hain.',
+  network: 'Voice ke liye internet chahiye. Phir se connect karein.',
+  'banner.demo': 'Demo dekhiye',
+};

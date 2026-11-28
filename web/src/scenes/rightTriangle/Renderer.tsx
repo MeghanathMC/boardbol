@@ -1,3 +1,4 @@
+import { t } from '../../core/messages';
 import { motion } from 'framer-motion';
 import { timing, type Timing } from '../shared/anim';
 import { STAGE_H, STAGE_W } from '../shared/stage';
@@ -208,7 +209,7 @@ export function RightTriangleRenderer({ step, animate, speed }: RendererProps<Tr
           {b}
         </text>
         <text x={cLabel.x} y={cLabel.y} textAnchor="middle" dominantBaseline="central" fontSize={26} fontWeight={650} style={{ fill: 'var(--accent)' }}>
-          {phase >= 4 ? `c = ${cText}` : 'c = ?'}
+          {phase >= 4 ? t('label.c', { c: cText }) : t('label.cUnknown')}
         </text>
       </motion.g>
     </g>

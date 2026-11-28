@@ -124,10 +124,18 @@ export function RightTriangleRenderer({ step, animate, speed }: RendererProps<Tr
   const toCLen = Math.hypot(toC.x, toC.y) || 1;
   const cLabel = add(hypMid, scale(toC, 34 / toCLen));
 
-  const draw = (delay: number) =>
-    onStep(1) ? { initial: { pathLength: 0 }, animate: { pathLength: 1 }, transition: tm.t(delay, 0.5) } : {};
-  const fadeIn = (delay: number) =>
-    onStep(1) ? { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: tm.t(delay, 0.3) } : {};
+  // The target is always the finished drawing; only the starting point and timing depend on
+  // the step. (Dropping `animate` on later steps could leave an unfinished stroke at length 0.)
+  const draw = (delay: number) => ({
+    initial: onStep(1) ? { pathLength: 0 } : false,
+    animate: { pathLength: 1 },
+    transition: onStep(1) ? tm.t(delay, 0.5) : { duration: 0 },
+  });
+  const fadeIn = (delay: number) => ({
+    initial: onStep(1) ? { opacity: 0 } : false,
+    animate: { opacity: 1 },
+    transition: onStep(1) ? tm.t(delay, 0.3) : { duration: 0 },
+  });
 
   const hypCentre = centre(G.sqC);
 

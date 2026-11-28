@@ -6,6 +6,7 @@ import { useBoard } from './store/board';
 import { pipeline } from './store/pipeline';
 import { configureReplies, narrateStep } from './store/replies';
 import { useTheme } from './theme/useTheme';
+import { Banner } from './ui/Banner';
 import { Canvas } from './ui/Canvas';
 import { Captions } from './ui/Captions';
 import { CheatSheet } from './ui/CheatSheet';
@@ -29,7 +30,9 @@ export function App() {
   // Speech -> interim caption, or the full pipeline for final results.
   useEffect(() => {
     const offResult = speech.onResult((r) => {
-      const { setInterim } = useBoard.getState();
+      const { setInterim, banner, setBanner } = useBoard.getState();
+      // Speech is arriving, so the service is back.
+      if (banner === 'network') setBanner(null);
       if (!r.isFinal) {
         setInterim(r.alternatives[0]?.transcript ?? '');
         return;
@@ -43,14 +46,11 @@ export function App() {
       if (e === 'not-allowed') {
         s.setMic('off');
         s.setBanner('micBlocked');
-        s.showReply({ key: 'micBlocked', tone: 'warn' });
       } else if (e === 'unsupported') {
         s.setMic('off');
         s.setBanner('unsupportedBrowser');
-        s.showReply({ key: 'unsupportedBrowser', tone: 'warn' });
       } else if (e === 'network') {
         s.setBanner('network');
-        s.showReply({ key: 'network', tone: 'warn' });
       }
     });
     return () => {
@@ -65,7 +65,6 @@ export function App() {
     if (s.mic === 'off') {
       if (!speech.isSupported()) {
         s.setBanner('unsupportedBrowser');
-        s.showReply({ key: 'unsupportedBrowser', tone: 'warn' });
         return;
       }
       s.setBanner(null);
@@ -93,6 +92,7 @@ export function App() {
       <ZoomPanel />
       <Captions />
       <CheatSheet />
+      <Banner onDemo={runDemo} />
       <Dock onMicToggle={toggleMic} onDemo={runDemo} />
     </>
   );

@@ -473,6 +473,47 @@
   font-weight: 600;
 }
 
+/* ---------- Banner ---------- */
+
+.banner {
+  position: fixed;
+  top: 68px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: min(640px, calc(100vw - 32px));
+  padding: 8px 8px 8px 14px;
+  border-color: var(--error);
+  z-index: 6;
+}
+
+.banner-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--error);
+}
+
+.banner-text {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.banner-action {
+  flex: none;
+  border: 0;
+  border-radius: 8px;
+  padding: 6px 12px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
 /* ---------- Scenes ---------- */
 
 .cell-flash {

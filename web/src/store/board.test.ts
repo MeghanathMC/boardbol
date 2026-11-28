@@ -118,4 +118,31 @@ describe('board store', () => {
     s().showReply({ key: 'found' });
     expect(s().caption.reply?.id).not.toBe(first);
   });
+
+  it('new draws and replays animate; back, undo and redo show the finished drawing', () => {
+    s().setScene('array', { values: [1] }, steps(3));
+    const n0 = s().buildNonce;
+    expect(s().motion).toBe('forward');
+    s().next();
+    expect(s().motion).toBe('forward');
+    s().back();
+    expect(s().motion).toBe('instant');
+    s().replay();
+    expect(s().motion).toBe('forward');
+    expect(s().buildNonce).toBe(n0 + 1);
+    s().setScene('array', { values: [2] }, steps(1));
+    s().undo();
+    expect(s().motion).toBe('instant');
+    expect(s().params).toEqual({ values: [1] });
+    s().redo();
+    expect(s().motion).toBe('instant');
+  });
+
+  it('undo restores the step you were on', () => {
+    s().setScene('binary_search', {}, steps(3));
+    s().setStep(2);
+    s().setScene('array', { values: [9] }, steps(1));
+    s().undo();
+    expect(s().stepIndex).toBe(2);
+  });
 });

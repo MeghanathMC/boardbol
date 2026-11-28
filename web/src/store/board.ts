@@ -26,6 +26,10 @@ export type BannerKind = 'micBlocked' | 'unsupportedBrowser' | 'network';
 
 /** UI-only state that sits beside the BoardState contract. */
 export interface UiState {
+  /** Bumped on every new draw or replay, so renderers remount and rebuild. */
+  buildNonce: number;
+  /** 'forward': animate the build; 'instant': show the finished drawing (back, undo, redo). */
+  motion: 'forward' | 'instant';
   caption: CaptionState;
   banner: BannerKind | null;
   zoom: number;
@@ -103,6 +107,8 @@ export function initialBoardState(): BoardState & UiState {
     lang: 'en-IN',
     theme: 'system',
     caption: { interim: '', reply: null },
+    buildNonce: 0,
+    motion: 'forward',
     banner: null,
     zoom: 1,
     title: '',
@@ -116,13 +122,22 @@ export const useBoard = create<BoardStore>()((set, get) => ({
 
   setScene(scene, params, steps) {
     get().pushHistory();
-    set({ scene, params, steps, stepIndex: 0, playing: steps.length > 1 });
+    set((st) => ({
+      scene,
+      params,
+      steps,
+      stepIndex: 0,
+      playing: steps.length > 1,
+      motion: 'forward',
+      buildNonce: st.buildNonce + 1,
+    }));
   },
 
   setStep(index) {
     const { steps } = get();
     if (steps.length === 0) return;
-    set({ stepIndex: clamp(index, 0, steps.length - 1) });
+    const target = clamp(index, 0, steps.length - 1);
+    set({ stepIndex: target, motion: target > get().stepIndex ? 'forward' : 'instant' });
   },
 
   next() {
@@ -131,25 +146,34 @@ export const useBoard = create<BoardStore>()((set, get) => ({
       set({ playing: false });
       return;
     }
-    set({ stepIndex: stepIndex + 1 });
+    set({ stepIndex: stepIndex + 1, motion: 'forward' });
   },
 
   back() {
     const { stepIndex } = get();
-    set({ stepIndex: Math.max(0, stepIndex - 1), playing: false });
+    set({ stepIndex: Math.max(0, stepIndex - 1), playing: false, motion: 'instant' });
   },
 
   replay() {
     const { steps } = get();
     if (steps.length === 0) return;
-    set({ stepIndex: 0, playing: steps.length > 1 });
+    set((st) => ({
+      stepIndex: 0,
+      playing: steps.length > 1,
+      motion: 'forward',
+      buildNonce: st.buildNonce + 1,
+    }));
   },
 
   play() {
     const { steps, stepIndex } = get();
     if (steps.length < 2) return;
     // Playing from the last step starts again from the top.
-    set({ playing: true, stepIndex: stepIndex >= steps.length - 1 ? 0 : stepIndex });
+    if (stepIndex >= steps.length - 1) {
+      get().replay();
+      return;
+    }
+    set({ playing: true });
   },
 
   pause() {
@@ -195,6 +219,8 @@ export const useBoard = create<BoardStore>()((set, get) => ({
     set({
       ...prev,
       playing: false,
+      motion: 'instant',
+      buildNonce: s.buildNonce + 1,
       history: s.history.slice(0, -1),
       future: [snapshotOf(s), ...s.future].slice(0, HISTORY_LIMIT),
     });
@@ -208,6 +234,8 @@ export const useBoard = create<BoardStore>()((set, get) => ({
     set({
       ...nextSnap,
       playing: false,
+      motion: 'instant',
+      buildNonce: s.buildNonce + 1,
       history: withHistory(s.history, snapshotOf(s)),
       future: rest,
     });

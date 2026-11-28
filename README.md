@@ -12,7 +12,7 @@ BoardBol draws the way a teacher draws on a board: one long box, split into cell
 You need Docker with Compose v2.24 or later.
 
 ```bash
-git clone <repo-url> boardbol
+git clone https://github.com/MeghanathMC/boardbol.git
 cd boardbol
 docker compose up --build
 ```

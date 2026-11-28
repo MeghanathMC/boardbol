@@ -1,0 +1,32 @@
+{
+  "name": "boardbol",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Voice-first teaching canvas: speak a DSA or maths concept, watch it animate.",
+  "workspaces": [
+    "web",
+    "server"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace web",
+    "dev:server": "npm run dev --workspace server",
+    "build": "npm run build --workspace web && npm run build --workspace server",
+    "test": "npm run test --workspace web",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "start": "npm run start --workspace server"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.15.0",
+    "eslint": "9.15.0",
+    "eslint-plugin-react-hooks": "5.0.0",
+    "eslint-plugin-react-refresh": "0.4.14",
+    "globals": "15.12.0",
+    "prettier": "3.3.3",
+    "typescript": "5.6.3",
+    "typescript-eslint": "8.15.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

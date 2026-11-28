@@ -1,0 +1,11 @@
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    # .env is optional: the app starts and the core flow works with no keys.
+    # (The "required: false" form needs Docker Compose v2.24 or later.)
+    env_file:
+      - path: .env
+        required: false
+    restart: unless-stopped

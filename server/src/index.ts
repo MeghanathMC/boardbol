@@ -4,8 +4,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PORT = Number(process.env.PORT ?? 3000);
-const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY?.trim() || '';
-const SARVAM_API_KEY = process.env.SARVAM_API_KEY?.trim() || '';
+// A key copied straight from .env.example ("your-...-here") counts as not set.
+function readKey(name: string): string {
+  const value = process.env[name]?.trim() ?? '';
+  return value && !value.startsWith('your-') ? value : '';
+}
+const ANTHROPIC_API_KEY = readKey('ANTHROPIC_API_KEY');
+const SARVAM_API_KEY = readKey('SARVAM_API_KEY');
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 // server/dist/index.js -> ../../web/dist (works locally and in the Docker image).

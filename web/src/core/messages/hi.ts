@@ -88,6 +88,11 @@ export const hi: Partial<Record<string, string>> = {
   'dij.path': '{start} se {target} ka shortest path: {path}, distance {dist}',
   graphNoNode: 'Is graph mein {node} node nahi hai',
 
+  // Projectile
+  'proj.fly': 'Side mein speed {ux} m/s same rehti hai; upar gravity rokti hai, phir neeche kheenchti hai',
+  'proj.done': 'Range {R} m · max height {H} m · time {T} s',
+  projRange: 'Speed {umin}–{umax} m/s aur angle {amin}–{amax}° ke beech rakhiye',
+
   // Linked list
   askList: 'Linked list mein kaun se numbers daalun?',
   listTooLong: 'Main 8 nodes tak dikha sakta hoon',

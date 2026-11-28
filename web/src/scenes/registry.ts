@@ -9,6 +9,7 @@ import { graphScene } from './graph';
 import { binarySearchScene } from './binarySearch';
 import { linearSearchScene } from './linearSearch';
 import { linkedListScene } from './linkedList';
+import { projectileScene } from './projectile';
 import { rightTriangleScene } from './rightTriangle';
 import { sortScene } from './sort';
 import type { SceneDefinition } from './types';
@@ -23,6 +24,7 @@ export const SCENES: SceneDefinition<any, any>[] = [
   graphScene,
   linkedListScene,
   rightTriangleScene,
+  projectileScene,
   binarySearchScene,
   linearSearchScene,
   // Before the array: "bubble sort it" must not become the array's instant "sort it".

@@ -208,6 +208,28 @@ export const en = {
   'dij.keep.say': 'Through {from}, {node} would cost {via}, which is not shorter. Keep {old}.',
   'dij.path.say': 'The shortest path is {path}, with total distance {dist}.',
 
+  // Physics: projectile motion
+  'scene.projectile': 'Projectile motion',
+  projRange: 'Try a speed of {umin}–{umax} m/s and an angle of {amin}–{amax}°',
+  'proj.launch': 'Launch at {u} m/s, {angle}° above the ground (g = 9.8 m/s²)',
+  'proj.launchDefault': 'Launch at {u} m/s, {angle}° (I filled in the missing value) · g = 9.8 m/s²',
+  'proj.split': 'Split the velocity: uₓ = u cos θ = {ux} m/s, u_y = u sin θ = {uy} m/s',
+  'proj.fly': 'Sideways it keeps a steady {ux} m/s; upwards gravity slows it, then pulls it down',
+  'proj.height': 'Max height H = u² sin²θ / 2g = {H} m',
+  'proj.range': 'Range R = u² sin 2θ / g = {R} m · time of flight T = 2u sin θ / g = {T} s',
+  'proj.done': 'Range {R} m · max height {H} m · time of flight {T} s',
+  'proj.xAxis': 'x (m)',
+  'proj.uLabel': 'u = {u} m/s',
+  'proj.angleLabel': 'θ = {angle}°',
+  'proj.uxLabel': 'uₓ = {ux} m/s',
+  'proj.uyLabel': 'u_y = {uy} m/s',
+  'proj.hLabel': 'H = {H} m',
+  'proj.rLabel': 'R = {R} m   T = {T} s',
+  'proj.split.say': 'Split the speed into a horizontal part, {ux} metres per second, and a vertical part, {uy} metres per second.',
+  'proj.fly.say': 'Sideways, the ball keeps a steady speed. Upwards, gravity slows it down, stops it, and pulls it back.',
+  'proj.height.say': 'It reaches a maximum height of {H} metres.',
+  'proj.range.say': 'It lands {R} metres away, after {T} seconds.',
+
   // Playback extras
   skippedToEnd: 'Jumped to the end',
   passesOn: 'Showing only the end of each pass',

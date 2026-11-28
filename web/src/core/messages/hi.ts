@@ -79,6 +79,15 @@ export const hi: Partial<Record<string, string>> = {
   sortTooMany: 'Itne steps dekhna mushkil hai. Is sort ke liye {max} ya kam numbers lijiye.',
   skippedToEnd: 'Seedha end par',
 
+  // Graphs
+  'bfs.visit': 'Queue ke aage se {node} nikalo',
+  'bfs.enqueue': '{node} naya hai: queue mein daalo ({from} se)',
+  'bfs.done': '{start} se BFS ka order: {order}',
+  'dij.pick': 'Sabse paas wala unvisited node: {node} (distance {dist})',
+  'dij.relax': '{from} → {node}: {old} → {next} (chhota raasta)',
+  'dij.path': '{start} se {target} ka shortest path: {path}, distance {dist}',
+  graphNoNode: 'Is graph mein {node} node nahi hai',
+
   // Linked list
   askList: 'Linked list mein kaun se numbers daalun?',
   listTooLong: 'Main 8 nodes tak dikha sakta hoon',

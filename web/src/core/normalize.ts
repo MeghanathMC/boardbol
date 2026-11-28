@@ -31,6 +31,9 @@ const PHRASES: [RegExp, string][] = [
   [/\b(?:neela|nila|neeli)\b/g, 'blue'],
   [/\b(?:peela|pila|peeli)\b/g, 'yellow'],
   [/\b(?:link list|linklist|linkedlist|linked-list)\b/g, 'linked list'],
+  // Spelled-out algorithm names: "b f s", "b.f.s."
+  [/\bb f s\b/g, 'bfs'],
+  [/\b(?:dijkstras|dykstra|dikstra|dijkstra s)\b/g, 'dijkstra'],
   [/\b(?:right angle triangle|right angled triangle|right-angled triangle)\b/g, 'right triangle'],
   [/\b(?:pythagoras|pythagorus|pythagorean)(?: theorem)?\b/g, 'right triangle'],
 ];

@@ -5,6 +5,7 @@
 import { controlRules, fallbackRules } from '../core/commonRules';
 import type { CommandRule, SceneId } from '../core/types';
 import { arrayScene } from './array';
+import { graphScene } from './graph';
 import { binarySearchScene } from './binarySearch';
 import { linearSearchScene } from './linearSearch';
 import { linkedListScene } from './linkedList';
@@ -18,6 +19,8 @@ import type { SceneDefinition } from './types';
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- each scene has its own param/data types
 export const SCENES: SceneDefinition<any, any>[] = [
+  // First: "shortest path from A to F" must not fall to any array or search rule.
+  graphScene,
   linkedListScene,
   rightTriangleScene,
   binarySearchScene,

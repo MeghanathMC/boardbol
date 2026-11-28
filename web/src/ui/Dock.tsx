@@ -63,6 +63,7 @@ export function Dock({ onMicToggle, onDemo }: DockProps) {
   const canUndo = useBoard((s) => s.history.length > 0);
   const canRedo = useBoard((s) => s.future.length > 0);
   const cheatOpen = useBoard((s) => s.cheatSheetOpen);
+  const demoRunning = useBoard((s) => s.demoRunning);
   const { back, next, play, pause, undo, redo, clear, toggleCheatSheet } = useBoard.getState();
 
   const micOn = mic !== 'off';
@@ -128,7 +129,7 @@ export function Dock({ onMicToggle, onDemo }: DockProps) {
 
       <span className="dock-divider" aria-hidden="true" />
 
-      <DockButton tip={t('dock.demo')} onClick={onDemo}>
+      <DockButton tip={demoRunning ? t('dock.demoStop') : t('dock.demo')} onClick={onDemo} pressed={demoRunning}>
         <DemoIcon size={18} />
       </DockButton>
       <DockButton tip={t('dock.cheat')} onClick={() => toggleCheatSheet()} pressed={cheatOpen}>

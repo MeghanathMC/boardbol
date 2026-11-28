@@ -24,6 +24,7 @@ export const en = {
   'status.heard': 'Heard you',
   'status.error': 'Didn’t catch that',
   'status.off': 'Mic off',
+  'status.demo': 'Demo playing',
 
   // Language badge
   'lang.en': 'EN',
@@ -57,6 +58,7 @@ export const en = {
   'dock.redo': 'Redo — say “Board, redo”',
   'dock.clear': 'Clear — say “Board, clear”',
   'dock.demo': 'Play the demo',
+  'dock.demoStop': 'Stop the demo',
   'dock.cheat': 'Voice commands',
   'help': 'Help and voice commands',
 

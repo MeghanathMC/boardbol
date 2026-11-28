@@ -10,6 +10,7 @@ interface StatusClusterProps {
 /** Top right: status pill, language badge, theme toggle, help. */
 export function StatusCluster({ resolvedTheme }: StatusClusterProps) {
   const mic = useBoard((s) => s.mic);
+  const demo = useBoard((s) => s.demoRunning);
   const lastLanguage = useBoard((s) => s.lastLanguage);
   const setTheme = useBoard((s) => s.setTheme);
   const toggleCheatSheet = useBoard((s) => s.toggleCheatSheet);
@@ -18,9 +19,13 @@ export function StatusCluster({ resolvedTheme }: StatusClusterProps) {
 
   return (
     <div className="status-cluster">
-      <div className={`panel status-pill status-${mic}`} role="status" aria-live="polite">
+      <div
+        className={`panel status-pill ${demo ? 'status-demo' : `status-${mic}`}`}
+        role="status"
+        aria-live="polite"
+      >
         <span className="status-dot" aria-hidden="true" />
-        {t(`status.${mic}`)}
+        {demo ? t('status.demo') : t(`status.${mic}`)}
       </div>
 
       <div className="panel status-tools">

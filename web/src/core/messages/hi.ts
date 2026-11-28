@@ -96,4 +96,5 @@ export const hi: Partial<Record<string, string>> = {
   unsupportedBrowser: 'Voice ke liye Chrome ya Edge chahiye. Demo phir bhi dekh sakte hain.',
   network: 'Voice ke liye internet chahiye. Phir se connect karein.',
   'banner.demo': 'Demo dekhiye',
+  'status.demo': 'Demo chal raha hai',
 };

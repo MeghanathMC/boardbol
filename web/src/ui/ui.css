@@ -200,6 +200,11 @@
   background: var(--accent);
 }
 
+.status-demo .status-dot {
+  background: var(--accent);
+  animation: blink 1.4s ease-in-out infinite;
+}
+
 .status-error {
   color: var(--error);
 }
@@ -406,6 +411,19 @@
 .caption-interim {
   color: var(--muted);
   font-style: italic;
+}
+
+.caption-tag {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+  vertical-align: 2px;
 }
 
 .caption-reply {

@@ -37,6 +37,8 @@ export interface UiState {
   /** Language of the last understood command, for the EN / HI / MIX badge. */
   lastLanguage: Language;
   cheatSheetOpen: boolean;
+  /** Demo mode is playing the scripted flow. */
+  demoRunning: boolean;
   /** Whether the optional Claude fallback has a key on the server. */
   aiStatus: 'unknown' | 'ready' | 'key not set';
 }
@@ -73,6 +75,7 @@ export interface BoardActions {
   noteIntent(intent: Intent): void;
   toggleCheatSheet(open?: boolean): void;
   setAiStatus(status: UiState['aiStatus']): void;
+  setDemoRunning(on: boolean): void;
 }
 
 export type BoardStore = BoardState & UiState & BoardActions;
@@ -118,6 +121,7 @@ export function initialBoardState(): BoardState & UiState {
     lastLanguage: 'en',
     cheatSheetOpen: false,
     aiStatus: 'unknown',
+    demoRunning: false,
   };
 }
 
@@ -308,6 +312,10 @@ export const useBoard = create<BoardStore>()((set, get) => ({
 
   setAiStatus(aiStatus) {
     set({ aiStatus });
+  },
+
+  setDemoRunning(demoRunning) {
+    set({ demoRunning });
   },
 }));
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo } from 'react';
+import { runDemo, stopDemo } from './demo/runDemo';
 import { usePlayer } from './player/usePlayer';
 import { fetchAiStatus } from './providers/llm/apiParse';
 import { WebSpeechProvider } from './providers/speech/webspeech';
@@ -40,6 +41,8 @@ export function App() {
         return;
       }
       setInterim('');
+      // A real command takes over from the demo.
+      if (useBoard.getState().demoRunning) stopDemo();
       void pipeline.handleUtterance(r.alternatives);
     });
     const offError = speech.onError((e) => {
@@ -64,6 +67,7 @@ export function App() {
 
   const toggleMic = useCallback(() => {
     const s = useBoard.getState();
+    stopDemo();
     if (s.mic === 'off') {
       if (!speech.isSupported()) {
         s.setBanner('unsupportedBrowser');
@@ -80,8 +84,11 @@ export function App() {
     }
   }, [speech]);
 
-  // T33 wires demo mode through handleUtterance.
-  const runDemo = useCallback(() => {}, []);
+  // Demo button: start the scripted flow, or stop it if it is playing.
+  const toggleDemo = useCallback(() => {
+    if (useBoard.getState().demoRunning) stopDemo();
+    else void runDemo();
+  }, []);
 
   return (
     <>
@@ -94,8 +101,8 @@ export function App() {
       <ZoomPanel />
       <Captions />
       <CheatSheet />
-      <Banner onDemo={runDemo} />
-      <Dock onMicToggle={toggleMic} onDemo={runDemo} />
+      <Banner onDemo={toggleDemo} />
+      <Dock onMicToggle={toggleMic} onDemo={toggleDemo} />
     </>
   );
 }

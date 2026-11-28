@@ -30,6 +30,7 @@ export function Captions() {
   const interim = useBoard((s) => s.caption.interim);
   const reply = useBoard((s) => s.caption.reply);
   const lang = useBoard((s) => s.lastLanguage);
+  const demo = useBoard((s) => s.demoRunning);
   const [fadedId, setFadedId] = useState<number | null>(null);
 
   useEffect(() => {
@@ -45,7 +46,10 @@ export function Captions() {
   return (
     <div className={`captions ${visible ? 'is-visible' : ''}`} aria-live="polite">
       {interim ? (
-        <p className="caption-interim">{interim}</p>
+        <p className="caption-interim">
+          {demo && <span className="caption-tag">{t('caption.demo')}</span>}
+          {interim}
+        </p>
       ) : (
         reply && (
           <p className={`caption-reply tone-${reply.tone ?? 'info'}`}>

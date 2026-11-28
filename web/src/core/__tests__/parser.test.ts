@@ -3,7 +3,7 @@
  * Hinglish and common mishearings, with the intent it must produce.
  * When a command misbehaves in class, add its transcript here first.
  */
-import { ALL_RULES } from '../../scenes/allRules';
+import { ALL_RULES } from '../../scenes/registry';
 import { effectiveConfidence, parse } from '../parser';
 import type { Alternative, Intent, ParseResult } from '../types';
 

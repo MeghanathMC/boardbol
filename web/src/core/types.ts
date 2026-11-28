@@ -55,9 +55,17 @@ export type MessageVars = Record<string, string | number>;
 export interface Step<D = unknown> {
   id: string;
   data: D;
+  /** Step panel text for this step, e.g. "9 < 12 → go right". */
   captionKey?: MessageKey;
   captionVars?: MessageVars;
+  /** How long the player stays on this step at 1x, in ms. Default STEP_MS. */
+  holdMs?: number;
+  /** Caption-bar reply shown when this step is reached, e.g. "Found 12 at index 7 in 2 steps". */
+  reply?: Reply;
 }
+
+/** Default time on a step at 1x speed (PRD: 1.5 s). */
+export const STEP_MS = 1500;
 
 export type Validation =
   | { ok: true }
@@ -169,6 +177,12 @@ export interface SceneLogic<P = unknown, D = unknown> {
   /** e.g. binary_search requires an array on the canvas. */
   requires?: SceneId[];
   validate(params: P, board: BoardState): Validation;
+  /**
+   * Turn validated intent params into the scene's full state, using what is
+   * already on the board: a search copies the array's values, an edit applies
+   * itself to them. The result is stored as the board's params.
+   */
+  resolve?(params: P, board: BoardState): P;
   buildSteps(params: P, board: BoardState): Step<D>[];
   rules: CommandRule[];
   /** Shown in the cheat sheet. */

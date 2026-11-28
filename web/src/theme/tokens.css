@@ -21,8 +21,20 @@
   --discard: #e4e4e7;
   --error: #f97316;
 
+  /* Named fills for "make the middle box red" */
+  --c-red: #fecaca;
+  --c-green: #bbf7d0;
+  --c-blue: #bfdbfe;
+  --c-yellow: #fef08a;
+  --c-orange: #fed7aa;
+  --c-purple: #ddd6fe;
+  --c-pink: #fbcfe8;
+
   /* Derived, non-colour tokens */
   --accent-contrast: #ffffff;
+  --on-fill: #18181b;
+  /* Text on yellow/green status fills: dark in both themes for contrast. */
+  --on-status: #18181b;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 4px 16px rgb(0 0 0 / 0.08);
   --radius: 12px;
   --edge: 12px;
@@ -51,6 +63,14 @@
     --accent-contrast: #121214;
     --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.4);
     --hover: rgb(255 255 255 / 0.06);
+    --c-red: #7f1d1d;
+    --c-green: #14532d;
+    --c-blue: #1e3a8a;
+    --c-yellow: #713f12;
+    --c-orange: #7c2d12;
+    --c-purple: #4c1d95;
+    --c-pink: #831843;
+    --on-fill: #f4f4f5;
   }
 }
 
@@ -72,6 +92,14 @@
   --accent-contrast: #121214;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.4);
   --hover: rgb(255 255 255 / 0.06);
+  --c-red: #7f1d1d;
+  --c-green: #14532d;
+  --c-blue: #1e3a8a;
+  --c-yellow: #713f12;
+  --c-orange: #7c2d12;
+  --c-purple: #4c1d95;
+  --c-pink: #831843;
+  --on-fill: #f4f4f5;
 }
 
 *,

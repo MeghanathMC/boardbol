@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ALL_RULES } from '../../scenes/allRules';
+import { ALL_RULES } from '../../scenes/registry';
 import { createPipeline, mergeAnswer, resolveSearchScene, type PipelineDeps } from '../pipeline';
 import type { BoardState, Intent, Reply, SceneLogic } from '../types';
 

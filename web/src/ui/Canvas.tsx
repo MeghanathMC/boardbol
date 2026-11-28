@@ -2,9 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react';
 import { t } from '../core/messages';
 import { useBoard } from '../store/board';
 
-/** Logical size of the scene stage. Scenes draw in these units. */
-export const STAGE_W = 1200;
-export const STAGE_H = 640;
+import { STAGE_H, STAGE_W } from '../scenes/shared/stage';
 
 const DOT_SPACING = 20;
 const WHEEL_ZOOM_STEP = 0.0015;

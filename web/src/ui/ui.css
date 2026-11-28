@@ -473,6 +473,22 @@
   font-weight: 600;
 }
 
+/* ---------- Scenes ---------- */
+
+.cell-flash {
+  animation: cell-flash 0.6s ease-out;
+}
+
+@keyframes cell-flash {
+  0% {
+    fill: var(--accent);
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
 /* ---------- Motion ---------- */
 
 @keyframes pulse {

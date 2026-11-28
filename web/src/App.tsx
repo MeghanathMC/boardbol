@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo } from 'react';
+import { usePlayer } from './player/usePlayer';
 import { WebSpeechProvider } from './providers/speech/webspeech';
 import { useBoard } from './store/board';
 import { pipeline } from './store/pipeline';
@@ -7,6 +8,7 @@ import { Canvas } from './ui/Canvas';
 import { Captions } from './ui/Captions';
 import { CheatSheet } from './ui/CheatSheet';
 import { Dock } from './ui/Dock';
+import { SceneView } from './ui/SceneView';
 import { StatusCluster } from './ui/StatusCluster';
 import { StepPanel } from './ui/StepPanel';
 import { TitlePill } from './ui/TitlePill';
@@ -16,6 +18,7 @@ export function App() {
   const theme = useBoard((s) => s.theme);
   const resolvedTheme = useTheme(theme);
   const speech = useMemo(() => new WebSpeechProvider(), []);
+  usePlayer();
 
   // Speech -> interim caption, or the full pipeline for final results.
   useEffect(() => {
@@ -75,7 +78,9 @@ export function App() {
 
   return (
     <>
-      <Canvas />
+      <Canvas>
+        <SceneView />
+      </Canvas>
       <TitlePill />
       <StatusCluster resolvedTheme={resolvedTheme} />
       <StepPanel />

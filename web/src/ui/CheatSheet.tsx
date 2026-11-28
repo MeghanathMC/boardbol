@@ -50,9 +50,7 @@ export function CheatSheet() {
             <h3 className="cheat-group-title">{t(g.titleKey)}</h3>
             <ul className="cheat-list">
               {g.examples.map((ex) => (
-                <li key={ex}>
-                  <span className="cheat-wake">{t('cheat.wake')}</span> {ex}
-                </li>
+                <li key={ex}>“{ex}”</li>
               ))}
             </ul>
           </section>

@@ -134,10 +134,30 @@ describe('parser table', () => {
 });
 
 describe('parser branches', () => {
-  it('ignores speech without the wake word', () => {
-    expect(say('binary search for 12').kind).toBe('ignored');
+  it('with the wake word required, ignores speech without it', () => {
+    const strict = (t: string) => parse([{ transcript: t, confidence: 0.92 }], ALL_RULES, { requireWake: true });
+    expect(strict('binary search for 12').kind).toBe('ignored');
+    expect(strict('so the middle element is 9').kind).toBe('ignored');
+    expect(strict('Board, binary search for 12').kind).toBe('intent');
+  });
+
+  it('wake word optional (current): plain commands parse, marked not addressed', () => {
+    const r = say('binary search for 12');
+    expect(r.kind).toBe('intent');
+    if (r.kind === 'intent') expect(r.intent).toMatchObject({ scene: 'binary_search', params: { target: 12 }, addressed: false });
+    const woke = say('Board, binary search for 12');
+    expect(woke.kind === 'intent' && woke.intent.addressed).toBe(true);
+  });
+
+  it('wake word optional: talk that is not a command stays silent (ignored, never unknown)', () => {
     expect(say('so the middle element is 9').kind).toBe('ignored');
-    expect(say('look at the board, the array is sorted').kind).toBe('ignored');
+    expect(say('look at this, every step throws away half').kind).toBe('ignored');
+    expect(say('um uh').kind).toBe('ignored');
+  });
+
+  it('wake word optional: an unsure command without the wake word stays silent', () => {
+    expect(say('binary search for 12', 0.4).kind).toBe('ignored');
+    expect(say('Board, binary search for 12', 0.4).kind).toBe('lowConfidence');
   });
 
   it('reports low confidence for an empty or mumbled command', () => {

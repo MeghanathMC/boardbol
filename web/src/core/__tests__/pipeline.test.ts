@@ -78,11 +78,45 @@ function setup(initial: BoardState = board(), llm?: PipelineDeps['llm']) {
 }
 
 describe('pipeline', () => {
-  it('ignores talk without the wake word: nothing applied, nothing said', async () => {
+  it('ignores talk that is not a command: nothing applied, nothing said', async () => {
     const t = setup();
-    expect((await t.say('binary search for 12')).kind).toBe('ignored');
+    expect((await t.say('so the middle element is 9')).kind).toBe('ignored');
     expect(t.applied).toEqual([]);
     expect(t.replies).toEqual([]);
+  });
+
+  it('a complete command works without the wake word', async () => {
+    const t = setup();
+    expect((await t.say('make an array of 5 elements, 1 to 5')).kind).toBe('applied');
+    expect(t.applied[0]).toMatchObject({ scene: 'array', addressed: false });
+  });
+
+  it('an incomplete command without the wake word is ignored, not asked about', async () => {
+    const t = setup();
+    expect((await t.say('an array is a row of boxes')).kind).toBe('ignored');
+    expect(t.replies).toEqual([]);
+    expect(t.state().pending).toBeNull();
+  });
+
+  it('a stray number without the wake word is ignored', async () => {
+    const t = setup();
+    expect((await t.say('12')).kind).toBe('ignored');
+    expect(t.replies).toEqual([]);
+  });
+
+  it('a complete command without the wake word still gets its teaching warning', async () => {
+    const t = setup();
+    expect((await t.say('binary search for 12')).kind).toBe('rejected');
+    expect(t.replies.at(-1)?.key).toBe('noArray');
+  });
+
+  it('ignored talk does not cancel a pending question; a plain answer fills it', async () => {
+    const t = setup();
+    await t.say('Board, make an array');
+    await t.say('an array is a row of boxes');
+    expect(t.state().pending).not.toBeNull();
+    await t.say('1 to 4');
+    expect(t.applied.at(-1)?.params.values).toEqual([1, 2, 3, 4]);
   });
 
   it('low confidence says "didn\'t catch that" and changes nothing', async () => {

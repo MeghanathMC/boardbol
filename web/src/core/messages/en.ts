@@ -9,7 +9,7 @@ export const en = {
   untitled: 'Untitled',
   renameBoard: 'Rename board',
   canvasLabel: 'Teaching canvas',
-  emptyHint: 'Say “Board, make an array of 10 elements, 5 to 14”',
+  emptyHint: 'Say “make an array of 10 elements, 5 to 14”',
   emptySubHint: 'Press the mic or the spacebar to start',
 
   // Scene names (title pill)
@@ -48,35 +48,34 @@ export const en = {
 
   // Dock: label — voice phrase
   'dock.label': 'Board controls',
-  'dock.back': 'Step back — say “Board, go back”',
-  'dock.play': 'Play — say “Board, play”',
-  'dock.pause': 'Pause — say “Board, pause”',
-  'dock.next': 'Next step — say “Board, next step”',
+  'dock.back': 'Step back — say “go back”',
+  'dock.play': 'Play — say “play”',
+  'dock.pause': 'Pause — say “pause”',
+  'dock.next': 'Next step — say “next step”',
   'dock.micOn': 'Start listening (Space)',
   'dock.micOff': 'Stop listening (Space)',
-  'dock.undo': 'Undo — say “Board, undo”',
-  'dock.redo': 'Redo — say “Board, redo”',
-  'dock.clear': 'Clear — say “Board, clear”',
+  'dock.undo': 'Undo — say “undo”',
+  'dock.redo': 'Redo — say “redo”',
+  'dock.clear': 'Clear — say “clear”',
   'dock.demo': 'Play the demo',
   'dock.demoStop': 'Stop the demo',
   'dock.cheat': 'Voice commands',
   'help': 'Help and voice commands',
 
   // Cheat sheet
-  'cheat.title': 'Say “Board” and then…',
+  'cheat.title': 'Say any of these',
   'cheat.close': 'Close',
-  'cheat.wake': 'Board,',
   'cheat.controls': 'Playback and history',
-  'cheat.hinglish': 'Hinglish works too: “Board, 12 ko search karo”, “Board, das elements ka array banao, 1 se 10”.',
+  'cheat.hinglish': 'Hinglish works too: “12 ko search karo”, “das elements ka array banao, 1 se 10”. Starting with “Board, …” also works.',
 
   // Captions
-  'caption.start': 'Say “Board” and a command',
+  'caption.start': 'Listening — try “binary search for 12”',
   'caption.demo': 'Demo',
 
   // Pipeline replies
   didntCatch: 'Didn’t catch that — say it again?',
   unsupported:
-    'I can draw arrays, searches, linked lists and right triangles. Try: Board, binary search for 12.',
+    'I can draw arrays, searches, linked lists and right triangles. Try: “binary search for 12”.',
   heard: '“{text}”',
 
   // Playback and history replies
@@ -115,7 +114,7 @@ export const en = {
   askValues: 'How many elements, and which numbers?',
   askValuesCount: 'Which {count} numbers should go in the array?',
   tooMany: 'I can show up to 16 boxes',
-  noArray: 'Make an array first. Try: Board, make an array of 5 elements, 1 to 5.',
+  noArray: 'Make an array first. Try: “make an array of 5 elements, 1 to 5”.',
   valueNotFound: '{value} isn’t in the array',
   indexOut: 'There is no index {index}. Indexes go from 0 to {last}.',
   colourTarget: 'Which box should I colour?',
@@ -123,7 +122,7 @@ export const en = {
   // Searches
   askTarget: 'Which number should I search for?',
   find: 'Find {target}',
-  notSorted: 'This array isn’t sorted. Say “Board, sort it” first.',
+  notSorted: 'This array isn’t sorted. Say “sort it” first.',
   'bs.setup': 'Find {target}: low = {low}, high = {high}',
   'bs.right': 'mid = {mid}: {value} < {target} → go right',
   'bs.left': 'mid = {mid}: {value} > {target} → go left',
@@ -144,7 +143,7 @@ export const en = {
   // Linked list
   askList: 'Which numbers should go in the linked list?',
   listTooLong: 'I can show up to 8 nodes',
-  noList: 'Make a linked list first. Try: Board, linked list 3, 7, 9.',
+  noList: 'Make a linked list first. Try: “linked list 3, 7, 9”.',
   afterMissing: '{after} isn’t in the list',
   'll.drawn': 'Linked list: {list}',
   'll.newNode': 'new = Node({value})',
@@ -161,7 +160,7 @@ export const en = {
   'rt.hyp': '{a}² + {b}² = {a2} + {b2} = {c2} = {c}²',
   'rt.hypRoot': '{a}² + {b}² = {a2} + {b2} = {c2}, so c = √{c2} ≈ {c}',
 
-  // Narration ("Board, explain while you run"): spoken wording for each step.
+  // Narration ("explain while you run"): spoken wording for each step.
   // A key without a .say version is spoken from its caption.
   'arr.range.say': 'Here is an array of {n} numbers, from {first} to {last}.',
   'bs.setup.say': 'We are looking for {target}. Low starts at index {low}, high at index {high}.',

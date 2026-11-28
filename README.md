@@ -2,8 +2,8 @@
 
 Speak a DSA or maths concept and watch it animate on a whiteboard-style canvas. No typing, and no API keys needed.
 
-> "Board, make an array of 10 elements, 5 to 14"
-> "Board, binary search for 12"
+> "Make an array of 10 elements, 5 to 14"
+> "Binary search for 12"
 
 BoardBol draws the way a teacher draws on a board: one long box, split into cells, numbers written in one at a time, indexes underneath. Then the search runs step by step, with low, mid and high pointers, the half that's ruled out greyed, and a caption for every comparison.
 
@@ -17,7 +17,7 @@ cd boardbol
 docker compose up --build
 ```
 
-Open **http://localhost:3000** in **Chrome or Edge**, allow the microphone, then press the mic button (or the spacebar) and say a command starting with "Board".
+Open **http://localhost:3000** in **Chrome or Edge**, allow the microphone, then press the mic button (or the spacebar) and say a command.
 
 No `.env` file and no keys are needed. One optional cloud feature can be turned on by copying `.env.example` to `.env`:
 
@@ -37,29 +37,31 @@ Press **Demo** (the ▶ circle in the bottom toolbar). It plays the full flow wi
 | "Allow microphone access in Chrome…" | Click the lock icon in the address bar, allow the microphone, reload. Or press "Watch the demo" |
 | "Voice needs Chrome or Edge…" | Open http://localhost:3000 in Chrome or Edge |
 | "Voice needs internet…" | Chrome's speech recognition runs online; reconnect |
-| "Didn't catch that" | Say it again a little closer to the laptop, starting with "Board" |
+| "Didn't catch that" | Say it again a little closer to the laptop |
 
 ## Voice commands
 
-Start every command with **"Board"**. Speech without it never changes the canvas. The full list is in the app: press the speech-bubble button or "?".
+Just say the command. Starting with **"Board, …"** also works. Normal teaching talk that isn't a complete command is ignored silently, so it never changes the canvas or interrupts with a question. The full list is in the app: press the speech-bubble button or "?".
+
+To require the wake word again (the PRD's original design), set `WAKE_WORD_REQUIRED = true` in `web/src/core/config.ts`.
 
 | Say | What happens |
 | --- | --- |
-| Board, make an array of 10 elements, 5 to 14 | Draws 10 boxes with indexes |
-| Board, binary search for 12 | Animates low, mid and high step by step |
-| Board, now search for 3 | Searches again; shows "low crossed high" when it isn't there |
-| Board, linear search for 8 | Checks box by box from index 0 |
-| Board, sort it | Sorts the current array (binary search on an unsorted array asks you to sort first) |
-| Board, change 14 to 40 / add 20 at the end / make the middle box red | Edits the array |
-| Board, linked list 3, 7, 9 · Board, insert 5 after 3 | Draws a list, then the insert in the algorithm's order |
-| Board, right triangle with sides 3 and 4, show squares | Pythagoras with countable area squares |
-| Board, slower / faster / pause / play / next step / go back / replay | Playback (0.5x, 1x, 2x) |
-| Board, explain while you run | Speaks each step aloud |
-| Board, undo / redo / clear | History |
+| make an array of 10 elements, 5 to 14 | Draws 10 boxes with indexes |
+| binary search for 12 | Animates low, mid and high step by step |
+| now search for 3 | Searches again; shows "low crossed high" when it isn't there |
+| linear search for 8 | Checks box by box from index 0 |
+| sort it | Sorts the current array (binary search on an unsorted array asks you to sort first) |
+| change 14 to 40 / add 20 at the end / make the middle box red | Edits the array |
+| linked list 3, 7, 9 · insert 5 after 3 | Draws a list, then the insert in the algorithm's order |
+| right triangle with sides 3 and 4, show squares | Pythagoras with countable area squares |
+| slower / faster / pause / play / next step / go back / replay | Playback (0.5x, 1x, 2x) |
+| explain while you run | Speaks each step aloud |
+| undo / redo / clear | History |
 
-Hinglish works too, with Hinglish captions: "Board, das elements ka array banao, 1 se 10", "Board, 12 ko search karo".
+Hinglish works too, with Hinglish captions: "das elements ka array banao, 1 se 10", "12 ko search karo".
 
-If you say only part of a command ("Board, make an array"), BoardBol asks the missing question aloud and your next "Board, …" answers it.
+If you start with "Board" but say only part of a command ("Board, make an array"), BoardBol asks the missing question aloud and your next sentence answers it.
 
 ## Develop
 
@@ -82,7 +84,7 @@ npm run dev          # Vite on :5173 (proxies /api to :3000)
 React 18, TypeScript and Vite in `web/`; Node 20 and Express in `server/`; no database.
 
 ```
-mic → speech recognition (browser) → wake word → normalise (Hinglish, number words)
+mic → speech recognition (browser) → optional wake word → normalise (Hinglish, number words)
     → vocabulary fix → rule parser (→ optional Claude fallback) → scene check
     → scene steps → player → SVG canvas, captions and speech
 ```

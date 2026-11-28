@@ -3,6 +3,7 @@
  * For each alternative, best first: wake word -> normalise -> vocabulary fix
  * -> ordered rules. The first alternative that matches a rule wins.
  */
+import { WAKE_WORD_REQUIRED } from './config';
 import { normalize } from './normalize';
 import type { Alternative, CommandRule, Intent, ParseResult, RuleIntent } from './types';
 import { fixVocab } from './vocab';
@@ -44,6 +45,8 @@ export function matchRules(text: string, rules: CommandRule[]): RuleIntent | nul
 export interface ParseOptions {
   source?: Intent['source'];
   threshold?: number;
+  /** Override WAKE_WORD_REQUIRED (tests, settings). */
+  requireWake?: boolean;
 }
 
 export function parse(
@@ -53,6 +56,7 @@ export function parse(
 ): ParseResult {
   const threshold = opts.threshold ?? CONFIDENCE_THRESHOLD;
   const source = opts.source ?? 'rules';
+  const requireWake = opts.requireWake ?? WAKE_WORD_REQUIRED;
 
   let heardWake = false;
   let firstRaw = '';
@@ -60,15 +64,20 @@ export function parse(
 
   for (let i = 0; i < alternatives.length; i++) {
     const alt = alternatives[i] as Alternative;
-    const rest = stripWake(alt.transcript);
-    if (rest === null) continue;
+    const woke = stripWake(alt.transcript);
+    if (woke === null && requireWake) continue;
+    // Without a wake word the whole sentence is the command candidate.
+    const addressed = woke !== null;
+    const rest = woke ?? alt.transcript;
 
     const confidence = effectiveConfidence(alternatives, i);
-    if (!heardWake) {
-      heardWake = true;
-      firstRaw = alt.transcript.trim();
+    if (addressed) {
+      if (!heardWake) {
+        heardWake = true;
+        firstRaw = alt.transcript.trim();
+      }
+      bestConfidence = Math.max(bestConfidence, confidence);
     }
-    bestConfidence = Math.max(bestConfidence, confidence);
 
     const norm = normalize(rest);
     if (!norm.text) continue;
@@ -79,7 +88,11 @@ export function parse(
 
     const finalConfidence =
       source === 'demo' ? 1 : confidence * (vocab.corrected.length ? CORRECTION_FACTOR : 1);
-    if (finalConfidence < threshold) return { kind: 'lowConfidence', raw: alt.transcript.trim() };
+    if (finalConfidence < threshold) {
+      // Unsure and not addressed to the board: probably just talk, so stay quiet.
+      if (!addressed) continue;
+      return { kind: 'lowConfidence', raw: alt.transcript.trim() };
+    }
 
     const intent: Intent = {
       ...matched,
@@ -88,10 +101,12 @@ export function parse(
       source,
       corrected: vocab.corrected,
       raw: alt.transcript.trim(),
+      addressed,
     };
     return { kind: 'intent', intent };
   }
 
+  // Nothing matched. Unless someone said "Board", this was ordinary talk.
   if (!heardWake) return { kind: 'ignored' };
   // Heard "Board" but nothing usable: too unsure, or simply not a command we know.
   const restOfFirst = stripWake(firstRaw) ?? '';

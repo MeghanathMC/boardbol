@@ -5,13 +5,13 @@
  */
 export const hi: Partial<Record<string, string>> = {
   // Captions and status
-  'caption.start': '“Board” boliye, phir command',
-  emptyHint: '“Board, 10 elements ka array banao, 5 se 14” boliye',
+  'caption.start': 'Sun raha hoon — boliye “12 ko search karo”',
+  emptyHint: '“10 elements ka array banao, 5 se 14” boliye',
 
   // Pipeline replies
   didntCatch: 'Samajh nahi aaya — phir se boliye?',
   unsupported:
-    'Main array, search, linked list aur right triangle bana sakta hoon. Boliye: Board, 12 ko search karo.',
+    'Main array, search, linked list aur right triangle bana sakta hoon. Boliye: “12 ko search karo”.',
 
   // Playback and history
   speed: 'Speed {speed}x',
@@ -42,7 +42,7 @@ export const hi: Partial<Record<string, string>> = {
   askValues: 'Kitne elements, aur kaun se numbers?',
   askValuesCount: 'Array mein kaun se {count} numbers daalun?',
   tooMany: 'Main 16 boxes tak dikha sakta hoon',
-  noArray: 'Pehle array banao. Boliye: Board, 5 elements ka array banao, 1 se 5.',
+  noArray: 'Pehle array banao. Boliye: “5 elements ka array banao, 1 se 5”.',
   valueNotFound: '{value} array mein nahi hai',
   indexOut: 'Index {index} nahi hai. Index 0 se {last} tak hain.',
   colourTarget: 'Kaun sa box colour karun?',
@@ -50,7 +50,7 @@ export const hi: Partial<Record<string, string>> = {
   // Searches
   askTarget: 'Kaun sa number dhoondhun?',
   find: '{target} dhoondho',
-  notSorted: 'Yeh array sorted nahi hai. Pehle boliye “Board, sort karo”.',
+  notSorted: 'Yeh array sorted nahi hai. Pehle boliye “sort karo”.',
   'bs.setup': '{target} dhoondho: low = {low}, high = {high}',
   'bs.right': 'mid = {mid}: {value} < {target} → right jao',
   'bs.left': 'mid = {mid}: {value} > {target} → left jao',
@@ -67,7 +67,7 @@ export const hi: Partial<Record<string, string>> = {
   // Linked list
   askList: 'Linked list mein kaun se numbers daalun?',
   listTooLong: 'Main 8 nodes tak dikha sakta hoon',
-  noList: 'Pehle linked list banao. Boliye: Board, linked list 3, 7, 9.',
+  noList: 'Pehle linked list banao. Boliye: “linked list 3, 7, 9”.',
   afterMissing: '{after} list mein nahi hai',
   'll.drawn': 'Linked list: {list}',
   'll.inserted': '{value} ko {after} ke baad daal diya',

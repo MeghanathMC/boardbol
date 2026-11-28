@@ -68,7 +68,7 @@ describe('clarifying questions', () => {
 });
 
 describe('error replies (PRD table)', () => {
-  it('talk without "Board" never changes the canvas', async () => {
+  it('talk that is not a command never changes the canvas', async () => {
     await say('so this is an array of ten elements');
     expect(s().scene).toBeNull();
     expect(reply()).toBeNull();

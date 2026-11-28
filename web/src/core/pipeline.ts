@@ -128,16 +128,25 @@ export function createPipeline(deps: PipelineDeps) {
     const board = deps.getBoard();
     let intent = incoming;
 
+    // Said without "Board": a complete command acts (or gets its warning); an incomplete one
+    // or a stray number is ignored silently instead of asking a question.
+    let addressed = intent.addressed !== false;
+
     // Clarifying questions: a bare answer fills the pending intent; any other
     // command means the user moved on, so the question is dropped.
     if (intent.action === 'answer') {
       if (!board.pending) {
+        // A bare number in normal talk ("…about 5 of them") is not a command.
+        if (!addressed) return { kind: 'ignored' };
         deps.reply({ key: 'unsupported', tone: 'info' }, intent);
         return { kind: 'unknown' };
       }
       intent = mergeAnswer(board.pending.intent, board.pending.missing, intent);
+      // The board asked; this is the reply, so treat it as addressed.
+      addressed = true;
     }
-    if (board.pending) deps.setPending(null);
+    // Ignored talk must not cancel the question, so an unaddressed command drops it only when it acts.
+    if (board.pending && addressed) deps.setPending(null);
 
     if (intent.action === 'run' && intent.scene === null) {
       intent = { ...intent, scene: resolveSearchScene(board) };
@@ -152,6 +161,8 @@ export function createPipeline(deps: PipelineDeps) {
       }
       if (scene) {
         const v = scene.validate(intent.params, board);
+        // Incomplete without "Board" ("an array is a list…") is talk, not a question to ask.
+        if (!v.ok && !addressed && v.missing?.length) return { kind: 'ignored' };
         if (!v.ok) {
           if (v.missing?.length) {
             deps.setPending({ intent, missing: v.missing });
@@ -164,6 +175,7 @@ export function createPipeline(deps: PipelineDeps) {
       }
     }
 
+    if (board.pending && !addressed) deps.setPending(null);
     deps.apply(intent);
     return { kind: 'applied', intent };
   }

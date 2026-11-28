@@ -104,10 +104,15 @@ export interface Intent {
   /** Words changed by the vocabulary fix, e.g. ['binary']. */
   corrected: string[];
   raw: string;
+  /**
+   * Said with the wake word ("Board, …"). Undefined counts as true (demo, LLM).
+   * A command without it acts only if complete and valid; see core/config.ts.
+   */
+  addressed?: boolean;
 }
 
 /** The part of an Intent a command rule decides; the parser fills in the rest. */
-export type RuleIntent = Omit<Intent, 'language' | 'confidence' | 'source' | 'corrected' | 'raw'>;
+export type RuleIntent = Omit<Intent, 'language' | 'confidence' | 'source' | 'corrected' | 'raw' | 'addressed'>;
 
 export type ParseResult =
   | { kind: 'intent'; intent: Intent }

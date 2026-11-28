@@ -93,6 +93,12 @@ export const hi: Partial<Record<string, string>> = {
   'proj.done': 'Range {R} m · max height {H} m · time {T} s',
   projRange: 'Speed {umin}–{umax} m/s aur angle {amin}–{amax}° ke beech rakhiye',
 
+  // Atom
+  'atom.nucleus': '{name} ({symbol}): nucleus mein {p} protons aur {n} neutrons',
+  'atom.fill': 'Shell {shell} mein {count} electron (zyada se zyada {cap})',
+  'atom.summary': '{name} ({symbol}): {config} · valence electrons {valence} · valency {valency}',
+  atomRange: 'Main 1 se 20 tak ke elements dikha sakta hoon, {what} nahi',
+
   // Linked list
   askList: 'Linked list mein kaun se numbers daalun?',
   listTooLong: 'Main 8 nodes tak dikha sakta hoon',

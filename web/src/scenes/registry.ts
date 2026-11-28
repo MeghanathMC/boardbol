@@ -5,6 +5,7 @@
 import { controlRules, fallbackRules } from '../core/commonRules';
 import type { CommandRule, SceneId } from '../core/types';
 import { arrayScene } from './array';
+import { atomScene } from './atom';
 import { graphScene } from './graph';
 import { binarySearchScene } from './binarySearch';
 import { linearSearchScene } from './linearSearch';
@@ -25,6 +26,7 @@ export const SCENES: SceneDefinition<any, any>[] = [
   linkedListScene,
   rightTriangleScene,
   projectileScene,
+  atomScene,
   binarySearchScene,
   linearSearchScene,
   // Before the array: "bubble sort it" must not become the array's instant "sort it".

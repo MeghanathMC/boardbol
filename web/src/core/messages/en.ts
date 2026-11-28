@@ -230,6 +230,23 @@ export const en = {
   'proj.height.say': 'It reaches a maximum height of {H} metres.',
   'proj.range.say': 'It lands {R} metres away, after {T} seconds.',
 
+  // Chemistry: atomic structure
+  'scene.atom': 'Atomic structure',
+  atomAsk: 'Which element? I can show elements 1 to 20.',
+  atomRange: 'I can show elements 1 to 20 (hydrogen to calcium), not {what}',
+  'atom.nucleus': '{name} ({symbol}): the nucleus has {p} protons and {n} neutrons',
+  'atom.shells': '{count} electron shells, filled from the inside out',
+  'atom.fill': 'Shell {shell} takes {count} electron(s) (holds up to {cap})',
+  'atom.summary': '{name} ({symbol}): {config} · valence electrons {valence} · valency {valency}',
+  'atom.p': '{p} p',
+  'atom.n': '{n} n',
+  'atom.cardConfig': 'Shells: {config}',
+  'atom.valenceLine': 'Valence electrons: {valence}',
+  'atom.valencyLine': 'Valency: {valency}',
+  'atom.nucleus.say': '{name} has {p} protons and {n} neutrons in its nucleus.',
+  'atom.fill.say': 'Shell {shell} gets {count} electrons.',
+  'atom.summary.say': 'So {name} has the configuration {config}, with {valence} valence electrons and a valency of {valency}.',
+
   // Playback extras
   skippedToEnd: 'Jumped to the end',
   passesOn: 'Showing only the end of each pass',

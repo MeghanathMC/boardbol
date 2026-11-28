@@ -9,19 +9,20 @@ import { stripWake } from '../core/wake';
 import type { Intent, Reply } from '../core/types';
 import { ALL_RULES, getScene } from '../scenes/registry';
 import { useBoard } from './board';
+import { deliver, stopSpeaking } from './replies';
 
 const HEARD_FLASH_MS = 1200;
 const ERROR_FLASH_MS = 3000;
 
-let micTimer: number | undefined;
+let micTimer: ReturnType<typeof setTimeout> | undefined;
 
 /** Show a brief mic state ("Heard you", "Didn't catch that"), then go back to listening. */
 function flashMic(state: 'heard' | 'error', ms: number): void {
   const { mic, setMic } = useBoard.getState();
   if (mic === 'off') return;
   setMic(state);
-  window.clearTimeout(micTimer);
-  micTimer = window.setTimeout(() => {
+  globalThis.clearTimeout(micTimer);
+  micTimer = globalThis.setTimeout(() => {
     if (useBoard.getState().mic !== 'off') useBoard.getState().setMic('listening');
   }, ms);
 }
@@ -32,7 +33,7 @@ function understood(intent: Intent): string {
 }
 
 function say(reply: Reply, intent?: Intent): void {
-  useBoard.getState().showReply(reply, intent?.corrected);
+  deliver(reply, intent?.corrected);
 }
 
 function applyControl(intent: Intent): void {
@@ -89,11 +90,13 @@ function apply(intent: Intent): void {
     case 'redo':
       return say({ key: s.redo() ? 'redone' : 'nothingToRedo' }, intent);
     case 'clear':
+      stopSpeaking();
       s.clear();
       return say({ key: 'cleared' }, intent);
     case 'explain': {
       const on = intent.params.on !== false;
       s.setNarrate(on);
+      if (!on) stopSpeaking();
       return say({ key: on ? 'explainOn' : 'explainOff' }, intent);
     }
     case 'create':

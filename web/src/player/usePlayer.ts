@@ -1,6 +1,8 @@
 import { useEffect } from 'react';
-import { STEP_MS, type Step } from '../core/types';
+import { tSay } from '../core/messages';
+import { STEP_MS, type Language, type Step } from '../core/types';
 import { useBoard } from '../store/board';
+import { deliver } from '../store/replies';
 
 export interface PlayerHooks {
   /** Called when a step is reached moving forward; T29 uses it to speak the step. */
@@ -21,6 +23,8 @@ export function usePlayer(hooks: PlayerHooks = {}): void {
   const speed = useBoard((s) => s.speed);
   const buildNonce = useBoard((s) => s.buildNonce);
   const motion = useBoard((s) => s.motion);
+  const narrate = useBoard((s) => s.narrate);
+  const lang = useBoard((s) => s.lastLanguage);
   const { onStep } = hooks;
 
   // Advance.
@@ -28,18 +32,27 @@ export function usePlayer(hooks: PlayerHooks = {}): void {
     if (!playing) return;
     const step = steps[stepIndex];
     if (!step) return;
-    const ms = (step.holdMs ?? STEP_MS) / speed;
+    let ms = (step.holdMs ?? STEP_MS) / speed;
+    // While narrating, stay long enough to finish the sentence (speech ignores speed).
+    if (narrate) ms = Math.max(ms, speechMs(step, lang));
     const timer = window.setTimeout(() => useBoard.getState().next(), ms);
     return () => window.clearTimeout(timer);
-  }, [playing, stepIndex, steps, speed, buildNonce]);
+  }, [playing, stepIndex, steps, speed, buildNonce, narrate, lang]);
 
   // Announce a step when it is reached going forward (not after back/undo).
   useEffect(() => {
     if (motion !== 'forward') return;
     const step = steps[stepIndex];
     if (!step) return;
-    if (step.reply) useBoard.getState().showReply(step.reply);
+    if (step.reply) deliver(step.reply);
     onStep?.(step, stepIndex);
     // buildNonce: replaying the same step index must announce again.
   }, [stepIndex, steps, buildNonce, motion, onStep]);
+}
+
+/** Rough time to speak a step's narration: ~2.6 words a second, plus a breath. */
+export function speechMs(step: Step, lang: Language): number {
+  if (!step.captionKey) return 0;
+  const words = tSay(step.captionKey, step.captionVars, lang).split(/\s+/).length;
+  return Math.round((words / 2.6) * 1000) + 500;
 }

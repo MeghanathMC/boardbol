@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { usePlayer } from './player/usePlayer';
 import { WebSpeechProvider } from './providers/speech/webspeech';
+import { WebTTS } from './providers/tts/webtts';
 import { useBoard } from './store/board';
 import { pipeline } from './store/pipeline';
+import { configureReplies, narrateStep } from './store/replies';
 import { useTheme } from './theme/useTheme';
 import { Canvas } from './ui/Canvas';
 import { Captions } from './ui/Captions';
@@ -18,7 +20,11 @@ export function App() {
   const theme = useBoard((s) => s.theme);
   const resolvedTheme = useTheme(theme);
   const speech = useMemo(() => new WebSpeechProvider(), []);
-  usePlayer();
+  usePlayer({ onStep: narrateStep });
+
+  useEffect(() => {
+    configureReplies({ tts: new WebTTS() });
+  }, []);
 
   // Speech -> interim caption, or the full pipeline for final results.
   useEffect(() => {

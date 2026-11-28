@@ -117,6 +117,32 @@ const TABLE: [string, Expected][] = [
   ['Board, saaf karo', { action: 'clear' }],
   ['Board, samjhao', { action: 'explain', params: { on: true } }],
 
+  // --- Sorting ---------------------------------------------------------------
+  ['Board, bubble sort it', { action: 'run', scene: 'sort', params: { algorithm: 'bubble' } }],
+  ['Board, sort it using merge sort', { scene: 'sort', params: { algorithm: 'merge' } }],
+  ['Board, merge sort 8 3 5 1', { scene: 'sort', params: { algorithm: 'merge', values: [8, 3, 5, 1] } }],
+  ['Board, bubble sort karo', { scene: 'sort', params: { algorithm: 'bubble' } }],
+
+  // --- Graphs ----------------------------------------------------------------
+  ['Board, show a graph', { action: 'create', scene: 'graph' }],
+  ['Board, BFS from A', { action: 'run', scene: 'graph', params: { algorithm: 'bfs', start: 'a' } }],
+  ['Board, breadth first search from c', { scene: 'graph', params: { algorithm: 'bfs', start: 'c' } }],
+  ['Board, shortest path from A to F', { scene: 'graph', params: { algorithm: 'dijkstra', start: 'a', end: 'f' } }],
+  ['Board, run Dijkstra from B to E', { scene: 'graph', params: { algorithm: 'dijkstra', start: 'b', end: 'e' } }],
+  ['Board, a se f tak shortest path', { scene: 'graph', params: { algorithm: 'dijkstra', start: 'a', end: 'f' } }],
+
+  // --- Physics ---------------------------------------------------------------
+  ['Board, throw a ball at 45 degrees at 20 metres per second', { action: 'create', scene: 'projectile', params: { speed: 20, angle: 45 } }],
+  ['Board, launch it at 30 degrees, 25 m/s', { scene: 'projectile', params: { speed: 25, angle: 30 } }],
+  ['Board, show projectile motion', { scene: 'projectile', params: {} }],
+  ['Board, 60 degree par ball phenko', { scene: 'projectile', params: { angle: 60 } }],
+
+  // --- Chemistry -------------------------------------------------------------
+  ['Board, show the structure of sodium', { action: 'create', scene: 'atom', params: { element: 'sodium' } }],
+  ['Board, Bohr model of carbon', { scene: 'atom', params: { element: 'carbon' } }],
+  ['Board, atomic number 17', { scene: 'atom', params: { z: 17 } }],
+  ['Board, oxygen ka atomic structure', { scene: 'atom', params: { element: 'oxygen' } }],
+
   // --- Answers to a clarifying question -----------------------------------
   ['Board, 10 elements 1 to 10', { action: 'answer', params: { count: 10, values: range(1, 10) } }],
   ['Board, 1 to 10', { action: 'answer', params: { values: range(1, 10) } }],

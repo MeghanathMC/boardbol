@@ -41,6 +41,10 @@ export interface BoardContext {
   search?: { method: 'binary' | 'linear'; target: unknown };
   linkedList?: number[];
   triangle?: unknown;
+  sort?: { algorithm: unknown };
+  graph?: { nodes: string[]; edges: string[]; lastRun?: unknown };
+  projectile?: { speed: unknown; angle: unknown };
+  atom?: { element: unknown };
   step?: string;
   playing: boolean;
   speed: BoardState['speed'];
@@ -69,6 +73,17 @@ export function buildBoardContext(board: BoardState): BoardContext {
   }
   if (board.scene === 'linked_list' && Array.isArray(p.values)) ctx.linkedList = p.values as number[];
   if (board.scene === 'right_triangle') ctx.triangle = p.sides;
+  if (board.scene === 'sort') ctx.sort = { algorithm: p.algorithm };
+  if (board.scene === 'graph' && p.graph) {
+    const g = p.graph as { nodes: { id: string }[]; edges: { from: string; to: string; w: number }[] };
+    ctx.graph = {
+      nodes: g.nodes.map((n) => n.id),
+      edges: g.edges.map((e) => `${e.from}-${e.to} ${e.w}`),
+      ...(p.algorithm ? { lastRun: { algorithm: p.algorithm, from: p.start, to: p.end } } : {}),
+    };
+  }
+  if (board.scene === 'projectile') ctx.projectile = { speed: p.speed, angle: p.angle };
+  if (board.scene === 'atom') ctx.atom = { element: p.element };
   if (board.steps.length > 1) ctx.step = `${board.stepIndex + 1} of ${board.steps.length}`;
   if (board.pending) ctx.waitingFor = board.pending.missing;
   return ctx;

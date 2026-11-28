@@ -21,6 +21,8 @@ export const projectileRules: CommandRule[] = [
     patterns: [
       /\bprojectile\b/,
       /\b(?:throw|thrown|launch|launched|fire|fired|kick|kicked|shoot|shot|toss|tossed)\b.*\b(?:degrees?|deg|m s|mps|per second|ball|stone|rock|cricket|football|bullet|angle)\b/,
+      // Hinglish puts the verb last: "60 degree par ball phenko" -> "... ball throw"
+      /\b(?:degrees?|deg|m s|mps|per second|ball|stone|rock|cricket|football|bullet|angle)\b.*\b(?:throw|launch|kick|shoot|toss)\b/,
     ],
     toIntent: (_m, text) => ({ action: 'create', scene: 'projectile', params: { ...readLaunch(text) } }),
   },

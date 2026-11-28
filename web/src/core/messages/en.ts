@@ -12,6 +12,12 @@ export const en = {
   emptyHint: 'Say “make an array of 10 elements, 5 to 14”',
   emptySubHint: 'Press the mic or the spacebar to start',
 
+  // Domains
+  'domain.cs': 'Computer science',
+  'domain.maths': 'Maths',
+  'domain.physics': 'Physics',
+  'domain.chemistry': 'Chemistry',
+
   // Scene names (title pill)
   'scene.array': 'Array',
   'scene.linear_search': 'Linear search',

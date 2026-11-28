@@ -1,23 +1,27 @@
 import { useEffect } from 'react';
 import { controlExamples } from '../core/commonRules';
 import { t } from '../core/messages';
+import type { Domain } from '../core/types';
 import { SCENES } from '../scenes/registry';
 import { useBoard } from '../store/board';
 
-/** Teaching order for the cheat sheet; scenes not listed (new ones) go at the end. */
-const DISPLAY_ORDER = ['array', 'binary_search', 'linear_search', 'linked_list', 'right_triangle'];
+const DOMAIN_ORDER: Domain[] = ['cs', 'maths', 'physics', 'chemistry'];
+
+/** Teaching order inside computer science; scenes not listed (new ones) go last. */
+const SCENE_ORDER = ['array', 'binary_search', 'linear_search', 'sort', 'linked_list', 'graph'];
 const rank = (id: string) => {
-  const i = DISPLAY_ORDER.indexOf(id);
-  return i < 0 ? DISPLAY_ORDER.length : i;
+  const i = SCENE_ORDER.indexOf(id);
+  return i < 0 ? SCENE_ORDER.length : i;
 };
 
-/** Built from each scene's `examples` (T34): a new scene shows up here by itself. */
-const GROUPS = [
-  ...[...SCENES]
-    .sort((a, b) => rank(a.id) - rank(b.id))
-    .map((s) => ({ titleKey: `scene.${s.id}`, examples: s.examples })),
-  { titleKey: 'cheat.controls', examples: controlExamples },
-];
+/**
+ * Built from each scene's `examples`, grouped by domain: a new scene shows up
+ * here by itself, under its subject.
+ */
+const DOMAINS = DOMAIN_ORDER.map((domain) => ({
+  domain,
+  scenes: SCENES.filter((s) => s.domain === domain).sort((a, b) => rank(a.id) - rank(b.id)),
+})).filter((d) => d.scenes.length > 0);
 
 /** Popover of example voice commands, opened from the dock or help button. */
 export function CheatSheet() {
@@ -45,16 +49,29 @@ export function CheatSheet() {
         </button>
       </div>
       <div className="cheat-body">
-        {GROUPS.map((g) => (
-          <section key={g.titleKey} className="cheat-group">
-            <h3 className="cheat-group-title">{t(g.titleKey)}</h3>
-            <ul className="cheat-list">
-              {g.examples.map((ex) => (
-                <li key={ex}>“{ex}”</li>
-              ))}
-            </ul>
+        {DOMAINS.map((d) => (
+          <section key={d.domain} className="cheat-domain">
+            <h3 className="cheat-domain-title">{t(`domain.${d.domain}`)}</h3>
+            {d.scenes.map((sc) => (
+              <div key={sc.id} className="cheat-group">
+                <p className="cheat-group-title">{t(`scene.${sc.id}`)}</p>
+                <ul className="cheat-list">
+                  {sc.examples.map((ex) => (
+                    <li key={ex}>“{ex}”</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </section>
         ))}
+        <section className="cheat-domain">
+          <h3 className="cheat-domain-title">{t('cheat.controls')}</h3>
+          <ul className="cheat-list">
+            {controlExamples.map((ex) => (
+              <li key={ex}>“{ex}”</li>
+            ))}
+          </ul>
+        </section>
         <p className="cheat-hinglish">{t('cheat.hinglish')}</p>
       </div>
       {aiStatus !== 'unknown' && (

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { t } from '../core/messages';
+import { getScene } from '../scenes/registry';
 import { useBoard } from '../store/board';
 import { LogoMark } from './icons';
 
@@ -7,6 +8,7 @@ import { LogoMark } from './icons';
 export function TitlePill() {
   const title = useBoard((s) => s.title);
   const scene = useBoard((s) => s.scene);
+  const domain = scene ? getScene(scene)?.domain : undefined;
   const setTitle = useBoard((s) => s.setTitle);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
@@ -50,7 +52,10 @@ export function TitlePill() {
       {scene && (
         <>
           <span className="title-sep" aria-hidden="true" />
-          <span className="title-scene">{t(`scene.${scene}`)}</span>
+          <span className="title-scene">
+            {domain ? `${t(`domain.${domain}`)} · ` : ''}
+            {t(`scene.${scene}`)}
+          </span>
         </>
       )}
     </div>

@@ -8,6 +8,10 @@ export const hi: Partial<Record<string, string>> = {
   'caption.start': 'Sun raha hoon — boliye “12 ko search karo”',
   emptyHint: '“10 elements ka array banao, 5 se 14” boliye',
 
+  'domain.maths': 'Ganit',
+  'domain.physics': 'Bhautiki',
+  'domain.chemistry': 'Rasayan',
+
   // Pipeline replies
   didntCatch: 'Samajh nahi aaya — phir se boliye?',
   unsupported:

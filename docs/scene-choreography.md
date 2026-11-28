@@ -1,0 +1,99 @@
+# BoardBol — Scene Choreography
+
+How each scene is drawn, stroke by stroke, the way a teacher draws on a board. M3 (T20–T27) builds to this spec.
+
+## Two kinds of motion
+
+| Kind | What it is | Controlled by |
+| --- | --- | --- |
+| **Build** | The drawing itself: outline, dividers, numbers, labels appearing in order | Plays once when a scene first appears. Speed (0.5x / 1x / 2x) stretches or shrinks it |
+| **Step** | A teaching moment: one comparison, one pointer move, one re-link | The player. Play, pause, next, back and replay move between steps |
+
+Rules that follow from this:
+
+- A build plays only when you move **forward** onto a step for the first time. Going back, undo, redo and zoom show the finished drawing at once; nothing is redrawn.
+- "Replay" replays from step 1, including the build.
+- Every timing below is at 1x. At 0.5x every duration doubles, at 2x it halves.
+- Searches draw on the array that is already there. The array is never redrawn for a search.
+
+## Array
+
+`"Board, make an array of 5 elements, 1 to 5"` → **1 step, built in 4 phases** (about 3.5 s for 5 elements).
+
+| Phase | What appears | How | Timing |
+| --- | --- | --- | --- |
+| 1. Outline | One long empty box, 64 px tall, 64 px per element wide | Pen stroke traced from the top-left corner around the box | 600 ms |
+| 2. Dividers | n − 1 vertical lines split it into n cells | Each line drawn top to bottom, left to right | 150 ms each, 60 ms apart |
+| 3. Values | One number in each cell | Fade + small drop, **one cell at a time**, left to right | 300 ms apart (shorter for long arrays so the phase stays under 3 s) |
+| 4. Indexes | 0, 1, 2 … below each cell, muted colour | One at a time, left to right | 120 ms apart |
+
+After the build: caption "Array of 5: 1 to 5".
+
+**Edits** (each is one step, about 300–600 ms):
+
+| Command | Motion |
+| --- | --- |
+| Change 14 to 40 | Cell flashes; 14 lifts and fades; 40 drops in |
+| Add 20 at the end | Outline stretches right by one cell; new divider draws; 20 drops in; new index appears |
+| Make the middle box red | Cell fill fades to red |
+| Sort it | Numbers glide to their sorted cells (600 ms); indexes stay put |
+| Clear | Everything fades out (300 ms) |
+
+## Binary search
+
+`"Board, binary search for 12"` on 5 … 14 → **setup + one step per check + result**.
+
+| Step | What happens, in order |
+| --- | --- |
+| Setup | Target chip "Find 12" appears above the array. **low** arrow rises under index 0, **high** arrow under the last index |
+| Each check | 1. Step panel shows `mid = (low + high) / 2 = 4` → 2. **mid** arrow drops onto that cell from above → 3. cell fills yellow → 4. comparison appears: `9 < 12 → go right` → 5. the discarded half fades grey → 6. low (or high) arrow slides to its new place |
+| Found | Cell turns green and pulses once. Caption "Found 12 at index 7 in 2 steps" |
+| Not found | low slides past high; "low > high" label; caption "3 is not in the array — low crossed high" |
+
+On 5 … 14, searching for 12 checks index 4 (9), then index 7 (12): **2 checks**. The PRD's "3 steps" was wrong. The caption counts checks from the real run, so it is always correct.
+
+## Linear search
+
+`"Board, linear search for 8"` → **one step per cell checked + result**.
+
+| Step | What happens |
+| --- | --- |
+| Each check | Pointer arrow slides above cell i; cell outline turns purple; step panel shows `5 = 8? no`. Checked cells keep a faint outline |
+| Found | Cell turns green. Caption "Found 8 at index 3 after 4 checks" |
+| Not found | Pointer slides past the last cell; caption "8 is not in the array" |
+
+## Linked list
+
+`"Board, linked list 3, 7, 9"` → **1 step, built node by node**.
+
+For each value, left to right: the circle is traced (300 ms) → the value appears → an arrow grows towards where the next node will be (250 ms). The last arrow points at a **null** label.
+
+`"Board, insert 5 after 3"` → **3 steps, in the order the algorithm does it**:
+
+| Step | What happens | Code it shows |
+| --- | --- | --- |
+| 1. New node | Node 5 drops in above the gap between 3 and 7 | `new = Node(5)` |
+| 2. Connect new node | Arrow grows from 5 to 7 | `new.next = node3.next` |
+| 3. Re-point | The arrow from 3 swings from 7 over to 5, then the row closes up so 5 sits in line | `node3.next = new` |
+
+This is a change from the PRD, which re-points 3 → 5 first. Doing that first would lose the rest of the list, so the animation would teach the bug. Connecting the new node first is the correct order.
+
+## Right triangle
+
+`"Board, right triangle with sides 3 and 4, show squares"` → **4 steps**.
+
+| Step | What happens |
+| --- | --- |
+| 1. Triangle | Base (3) drawn left to right, then the upright side (4) bottom to top, then the hypotenuse closes the shape. Right-angle mark at the corner. Labels 3, 4 and "c = ?" |
+| 2. Square on 3 | A square grows outward from the base, with a 3 × 3 grid so the 9 unit squares can be counted. Label "9" |
+| 3. Square on 4 | Same on the upright side: 4 × 4 grid, "16" |
+| 4. Hypotenuse square | Its outline is traced on the hypotenuse; faint copies of the 9 and 16 squares slide into it and become a 5 × 5 grid, "25"; the step panel shows `3² + 4² = 9 + 16 = 25 = 5²`, and "c = ?" becomes "c = 5" |
+
+If the hypotenuse is not a whole number (for example 2 and 3), the last square shows its area with no grid, and c is shown to 2 decimals.
+
+## Decisions (defaults used unless changed)
+
+1. **Builds sit inside a step**, not as separate steps. "Next step" skips the rest of a build; "go back" never replays one.
+2. **Linked-list insert connects the new node before re-pointing**, as above.
+3. **Steps last 1.5 s at 1x**, as in the PRD; the build and the comparison text fit inside that, with about 0.5 s to read. If that feels rushed in testing, raise it to 2 s; it is one constant.
+4. **Number check before drawing:** the caption shows the parsed values ("5, 6, … 14") while the outline is drawn, instead of a separate 2-second preview. That still catches "14 heard as 40" without slowing every command.

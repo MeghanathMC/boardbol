@@ -20,7 +20,7 @@ export const arrayRules: CommandRule[] = [
   {
     id: 'array.sort',
     patterns: [/\bsort\b/],
-    toIntent: () => ({ action: 'sort', scene: 'array', params: {} }),
+    toIntent: () => ({ action: 'sort', scene: 'array', params: { op: 'sort' } }),
   },
   {
     id: 'array.change.index',

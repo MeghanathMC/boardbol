@@ -7,7 +7,7 @@ import { createPipeline } from '../core/pipeline';
 import { fixVocab } from '../core/vocab';
 import { stripWake } from '../core/wake';
 import type { Intent, Reply } from '../core/types';
-import { ALL_RULES } from '../scenes/allRules';
+import { ALL_RULES, getScene } from '../scenes/registry';
 import { useBoard } from './board';
 
 const HEARD_FLASH_MS = 1200;
@@ -96,16 +96,39 @@ function apply(intent: Intent): void {
       s.setNarrate(on);
       return say({ key: on ? 'explainOn' : 'explainOff' }, intent);
     }
+    case 'create':
+    case 'run':
+    case 'edit':
+    case 'sort':
+      return applyScene(intent);
     default:
-      // create / run / edit / sort: scenes arrive in M3. Echo what was understood.
       say({ key: 'heard', vars: { text: understood(intent) } }, intent);
   }
+}
+
+/**
+ * Draw a scene: resolve the intent against the board (searches copy the array,
+ * edits apply to it), build the steps, and hand them to the player. The
+ * player shows each step's reply when it is reached.
+ */
+function applyScene(intent: Intent): void {
+  const def = intent.scene ? getScene(intent.scene) : undefined;
+  if (!def) {
+    say({ key: 'unsupported' }, intent);
+    return;
+  }
+  const board = useBoard.getState();
+  const params = def.resolve ? def.resolve(intent.params, board) : intent.params;
+  const steps = def.buildSteps(params, board);
+  // Until the first step's own reply arrives (e.g. a search result), echo the command.
+  if (!steps[0]?.reply) say({ key: 'heard', vars: { text: understood(intent) } }, intent);
+  board.setScene(def.id, params as Record<string, unknown>, steps);
 }
 
 export const pipeline = createPipeline({
   rules: ALL_RULES,
   getBoard: () => useBoard.getState(),
-  getScene: () => undefined,
+  getScene,
   apply,
   reply(reply, intent) {
     if (intent) useBoard.getState().noteIntent(intent);

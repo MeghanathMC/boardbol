@@ -5,7 +5,9 @@ export type ArrayEdit =
   | { kind: 'change'; index: number }
   | { kind: 'add'; index: number }
   | { kind: 'colour'; index: number }
-  | { kind: 'sort'; moveFrom: number[] };
+  | { kind: 'sort'; moveFrom: number[] }
+  | { kind: 'fill'; indexes: number[] }
+  | { kind: 'remove'; index: number };
 
 export const CELL = 64;
 export const ARRAY_Y = 260;
@@ -42,4 +44,5 @@ export function arrayBuildTimes(n: number) {
   return { outline, dividers, values, indexes, total };
 }
 
-export const isSortedAsc = (v: number[]) => v.every((x, i) => i === 0 || (v[i - 1] as number) <= x);
+export const isSortedAsc = (v: (number | null)[]) =>
+  v.every((x, i) => x !== null && (i === 0 || (v[i - 1] as number) <= x));

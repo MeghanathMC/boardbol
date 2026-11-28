@@ -19,11 +19,11 @@ docker compose up --build
 
 Open **http://localhost:3000** in **Chrome or Edge**, allow the microphone, then press the mic button (or the spacebar) and say a command.
 
-No `.env` file and no keys are needed. One optional cloud feature can be turned on by copying `.env.example` to `.env`:
+No `.env` file and no keys are needed. For natural speech, copy `.env.example` to `.env` and add a key:
 
 | Variable | What it turns on | Without it |
 | --- | --- | --- |
-| `ANTHROPIC_API_KEY` | Claude Haiku 5.5 understands sentences the built-in rules miss | Built-in rule parser only. The cheat sheet shows "AI fallback: key not set" |
+| `ANTHROPIC_API_KEY` | **Natural speech.** Claude Haiku 5.5 reads each sentence with what's on the board and the last few turns, so teachers can talk freely: "only make an array of 10 elements", then "add some numbers", then "find the biggest one". It also tells teaching talk apart from requests | Built-in rule parser: the phrasings in the cheat sheet, with partial requests and "add some numbers" still working |
 | `SARVAM_API_KEY` | Reserved for Sarvam Saaras v4 speech recognition (planned, not used yet) | Chrome's built-in speech recognition, which is what BoardBol uses today |
 
 ### Without a microphone
@@ -41,7 +41,9 @@ Press **Demo** (the ▶ circle in the bottom toolbar). It plays the full flow wi
 
 ## Voice commands
 
-Just say the command. Starting with **"Board, …"** also works. Normal teaching talk that isn't a complete command is ignored silently, so it never changes the canvas or interrupts with a question. The full list is in the app: press the speech-bubble button or "?".
+With a key, just talk: BoardBol works out what you want from the sentence, the board and what you said before, and runs several steps if one sentence asks for them ("make an array 1 to 10 and search for 7"). Short playback words (pause, slower, next, undo) are handled instantly on the laptop. Normal teaching talk is ignored silently. Without a key, the phrasings below work. Starting with **"Board, …"** works in both. The list is in the app: press the speech-bubble button or "?".
+
+Partial requests work: "only make an array of 10 elements" draws 10 empty boxes, and "add some numbers" fills them.
 
 To require the wake word again (the PRD's original design), set `WAKE_WORD_REQUIRED = true` in `web/src/core/config.ts`.
 
@@ -84,9 +86,11 @@ npm run dev          # Vite on :5173 (proxies /api to :3000)
 React 18, TypeScript and Vite in `web/`; Node 20 and Express in `server/`; no database.
 
 ```
-mic → speech recognition (browser) → optional wake word → normalise (Hinglish, number words)
-    → vocabulary fix → rule parser (→ optional Claude fallback) → scene check
-    → scene steps → player → SVG canvas, captions and speech
+mic → speech recognition (browser)
+    → playback words (pause, undo…): instant, local
+    → Claude: sentence + board state + recent turns → 0–4 actions   (with a key)
+    → otherwise: normalise (Hinglish, number words) → vocabulary fix → rule parser
+    → scene check → scene steps → player → SVG canvas, captions and speech
 ```
 
 - **One pipeline.** Live voice, demo mode and tests all call `handleUtterance()` in `web/src/core/pipeline.ts`.

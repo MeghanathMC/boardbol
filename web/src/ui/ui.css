@@ -200,6 +200,11 @@
   background: var(--accent);
 }
 
+.status-thinking .status-dot {
+  background: var(--accent);
+  animation: blink 0.8s ease-in-out infinite;
+}
+
 .status-demo .status-dot {
   background: var(--accent);
   animation: blink 1.4s ease-in-out infinite;

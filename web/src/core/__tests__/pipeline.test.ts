@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { ALL_RULES } from '../../scenes/registry';
 import { createPipeline, mergeAnswer, resolveSearchScene, type PipelineDeps } from '../pipeline';
 import type { BoardState, Intent, Reply, SceneLogic } from '../types';
+import type { BoardUnderstanding, Understander, UnderstandRequest } from '../understand';
 
 function board(over: Partial<BoardState> = {}): BoardState {
   return {
@@ -22,15 +23,15 @@ function board(over: Partial<BoardState> = {}): BoardState {
   };
 }
 
-/** A stand-in array scene: needs values, at most 16. */
-const fakeArray: SceneLogic<{ values?: number[] }> = {
+/** A stand-in array scene: needs values or a size, at most 16. */
+const fakeArray: SceneLogic<{ values?: number[]; count?: number }> = {
   id: 'array',
   label: 'Array',
-  schema: z.object({ values: z.array(z.number()).optional() }),
+  schema: z.object({ values: z.array(z.number()).optional(), count: z.number().optional() }),
   validate: (p) =>
-    !p.values?.length
+    !p.values?.length && !p.count
       ? { ok: false, missing: ['values'], errorKey: 'askValues' }
-      : p.values.length > 16
+      : (p.values?.length ?? p.count ?? 0) > 16
         ? { ok: false, errorKey: 'tooMany' }
         : { ok: true },
   buildSteps: () => [],
@@ -53,7 +54,7 @@ const fakeBinary: SceneLogic<{ target?: number }> = {
   examples: [],
 };
 
-function setup(initial: BoardState = board(), llm?: PipelineDeps['llm']) {
+function setup(initial: BoardState = board(), understander?: Understander) {
   let state = initial;
   const applied: Intent[] = [];
   const replies: Reply[] = [];
@@ -69,13 +70,45 @@ function setup(initial: BoardState = board(), llm?: PipelineDeps['llm']) {
     setPending: (p) => {
       state = { ...state, pending: p };
     },
-    llm,
+    understander,
+    waitForIdle: async () => {
+      idleWaits++;
+    },
   };
+  let idleWaits = 0;
   const pipeline = createPipeline(deps);
   const say = (t: string, confidence = 0.9) =>
     pipeline.handleUtterance([{ transcript: t, confidence }]);
-  return { say, applied, replies, state: () => state, pipeline };
+  return { say, applied, replies, state: () => state, pipeline, idleWaits: () => idleWaits };
 }
+
+/** A stand-in for Claude: returns canned understandings and records what it was asked. */
+function fakeAI(...answers: (Partial<BoardUnderstanding> | null)[]) {
+  const calls: UnderstandRequest[] = [];
+  const understander: Understander = {
+    isEnabled: () => true,
+    understand: async (req) => {
+      calls.push(req);
+      const a = answers.shift();
+      if (a === null || a === undefined) return null;
+      return { forBoard: true, actions: [], reply: null, language: 'en', ...a };
+    },
+  };
+  return { understander, calls };
+}
+
+const aiIntent = (over: Partial<Intent>): Intent => ({
+  action: 'create',
+  scene: 'array',
+  params: {},
+  language: 'en',
+  confidence: 0.8,
+  source: 'llm',
+  corrected: [],
+  raw: '',
+  addressed: true,
+  ...over,
+});
 
 describe('pipeline', () => {
   it('ignores talk that is not a command: nothing applied, nothing said', async () => {
@@ -186,46 +219,88 @@ describe('pipeline', () => {
     expect(t.applied.at(-1)).toMatchObject({ scene: 'binary_search', params: { target: 12 } });
   });
 
-  it('uses the LLM only when rules fail, and marks its source', async () => {
-    const parseFn = vi.fn(
-      async (): Promise<Intent | null> => ({
-        action: 'control',
-        scene: null,
-        params: {},
-        control: 'pause',
-        language: 'en',
-        confidence: 0.9,
-        source: 'llm',
-        corrected: [],
-        raw: 'hold it right there',
-      }),
-    );
-    const llm = { parse: parseFn };
-    const t = setup(board(), llm);
-    await t.say('Board, slower');
-    expect(parseFn).not.toHaveBeenCalled();
-    await t.say('Board, hold it right there buddy');
-    expect(parseFn).toHaveBeenCalledWith('hold it right there buddy');
-    expect(t.applied.at(-1)).toMatchObject({ control: 'pause', source: 'llm' });
+  it('AI first: free phrasing is understood with the board state', async () => {
+    const ai = fakeAI({ actions: [aiIntent({ params: { count: 10 } })] });
+    const t = setup(board(), ai.understander);
+    expect((await t.say('only make an array of ten elements')).kind).toBe('applied');
+    expect(t.applied[0]).toMatchObject({ scene: 'array', params: { count: 10 }, source: 'llm' });
+    expect(ai.calls[0]?.alternatives).toEqual(['only make an array of ten elements']);
+    expect(ai.calls[0]?.board.scene).toBeNull();
   });
 
-  it('rejects an LLM guess whose params do not fit the scene schema', async () => {
-    const llm = {
-      parse: async (): Promise<Intent | null> => ({
-        action: 'create',
-        scene: 'array',
-        params: { values: 'five to fourteen' },
-        language: 'en',
-        confidence: 0.75,
-        source: 'llm',
-        corrected: [],
-        raw: '',
-      }),
-    };
-    const t = setup(board(), llm);
-    expect((await t.say('Board, conjure some boxes please')).kind).toBe('unknown');
+  it('follow-ups see the board and the last turns', async () => {
+    const ai = fakeAI(
+      { actions: [aiIntent({ params: { values: [1, 2, 3] } })] },
+      { actions: [aiIntent({ action: 'run', scene: 'binary_search', params: { target: 3 } })] },
+    );
+    const t = setup(board(), ai.understander);
+    await t.say('make an array with one two three');
+    await t.say('now find the biggest one');
+    expect(ai.calls[1]?.board.array?.values).toEqual([1, 2, 3]);
+    expect(ai.calls[1]?.history[0]).toMatchObject({ said: 'make an array with one two three' });
+    expect(t.applied.at(-1)).toMatchObject({ scene: 'binary_search', params: { target: 3 } });
+  });
+
+  it('several actions run in order, waiting for each scene to finish', async () => {
+    const ai = fakeAI({
+      actions: [
+        aiIntent({ params: { values: [1, 2, 3, 4] } }),
+        aiIntent({ action: 'run', scene: 'binary_search', params: { target: 4 } }),
+      ],
+    });
+    const t = setup(board(), ai.understander);
+    await t.say('make an array one to four and search for four');
+    expect(t.applied.map((i) => i.action)).toEqual(['create', 'run']);
+    expect(t.idleWaits()).toBe(1);
+  });
+
+  it('talk to the class stays silent; an out-of-scope request gets the model’s short reply', async () => {
+    const ai = fakeAI({ forBoard: false }, { reply: 'I can draw arrays, searches, linked lists and triangles.' });
+    const t = setup(board(), ai.understander);
+    expect((await t.say('any doubts so far')).kind).toBe('ignored');
+    expect(t.replies).toEqual([]);
+    expect((await t.say('draw a binary tree')).kind).toBe('unknown');
+    expect(t.replies.at(-1)).toMatchObject({ key: 'raw', vars: { text: 'I can draw arrays, searches, linked lists and triangles.' } });
+  });
+
+  it('exact playback words stay local and never wait on the AI', async () => {
+    const ai = fakeAI();
+    const t = setup(board(), ai.understander);
+    await t.say('slower');
+    await t.say('pause');
+    expect(ai.calls).toEqual([]);
+    expect(t.applied.map((i) => i.control)).toEqual(['slower', 'pause']);
+  });
+
+  it('when the AI fails, the rule parser takes over', async () => {
+    const ai = fakeAI(null);
+    const t = setup(board(), ai.understander);
+    expect((await t.say('make an array of 3 elements, 1 to 3')).kind).toBe('applied');
+    expect(t.applied[0]).toMatchObject({ source: 'rules', params: { values: [1, 2, 3] } });
+  });
+
+  it('a disabled AI (no key) is never called', async () => {
+    const ai = fakeAI();
+    ai.understander.isEnabled = () => false;
+    const t = setup(board(), ai.understander);
+    await t.say('make an array of 3 elements, 1 to 3');
+    expect(ai.calls).toEqual([]);
+  });
+
+  it('rejects an AI answer whose params do not fit the scene schema', async () => {
+    const ai = fakeAI({ actions: [aiIntent({ params: { values: 'five to fourteen' } })] });
+    const t = setup(board(), ai.understander);
+    expect((await t.say('conjure some boxes please')).kind).toBe('unknown');
     expect(t.applied).toEqual([]);
     expect(t.replies.at(-1)?.key).toBe('unsupported');
+  });
+
+  it('demo lines skip the AI so the demo is deterministic and free', async () => {
+    const ai = fakeAI();
+    const t = setup(board(), ai.understander);
+    await t.pipeline.handleUtterance([{ transcript: 'make an array of 3 elements, 1 to 3', confidence: 1 }], { source: 'demo' });
+    expect(ai.calls).toEqual([]);
+    expect(t.applied).toHaveLength(1);
   });
 
   it('demo input goes through the same path', async () => {

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import { runDemo, stopDemo } from './demo/runDemo';
 import { usePlayer } from './player/usePlayer';
-import { fetchAiStatus } from './providers/llm/apiParse';
+import { fetchAiStatus } from './providers/llm/understandClient';
 import { WebSpeechProvider } from './providers/speech/webspeech';
 import { WebTTS } from './providers/tts/webtts';
 import { useBoard } from './store/board';

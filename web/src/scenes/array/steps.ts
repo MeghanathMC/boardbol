@@ -5,11 +5,14 @@ import { arrayBuildTimes, type ArrayEdit } from '../shared/arrayLayout';
 
 export const MAX_BOXES = 16;
 
+/** A box holds a number, or nothing yet ("make an array of 10 elements"). */
+export type Cell = number | null;
+
 export const arraySchema = z
   .object({
-    values: z.array(z.number().int()).optional(),
+    values: z.array(z.number().int().nullable()).optional(),
     count: z.number().int().positive().optional(),
-    op: z.enum(['change', 'add', 'colour', 'sort']).optional(),
+    op: z.enum(['change', 'add', 'colour', 'sort', 'fill', 'remove']).optional(),
     from: z.number().int().optional(),
     to: z.number().int().optional(),
     index: z.number().int().optional(),
@@ -19,13 +22,22 @@ export const arraySchema = z
   })
   .passthrough();
 
-export type ArrayParams = z.infer<typeof arraySchema> & {
+export interface ArrayParams {
+  values?: Cell[];
+  count?: number;
+  op?: 'change' | 'add' | 'colour' | 'sort' | 'fill' | 'remove';
+  from?: number;
+  to?: number;
+  index?: number;
+  value?: number;
+  position?: 'first' | 'middle' | 'last';
+  colour?: string;
   colours?: Record<number, string>;
   edit?: ArrayEdit;
-};
+}
 
 export interface ArrayStepData {
-  values: number[];
+  values: Cell[];
   colours: Record<number, string>;
   build: boolean;
   edit?: ArrayEdit;
@@ -34,17 +46,33 @@ export interface ArrayStepData {
 /** Scenes that keep an array on the board, so edits and searches can use it. */
 const ARRAY_SCENES = new Set(['array', 'binary_search', 'linear_search']);
 
-export function boardValues(board: BoardState): number[] | null {
+export function boardValues(board: BoardState): Cell[] | null {
   const v = board.params.values;
-  return board.scene && ARRAY_SCENES.has(board.scene) && Array.isArray(v) ? (v as number[]) : null;
+  return board.scene && ARRAY_SCENES.has(board.scene) && Array.isArray(v) ? (v as Cell[]) : null;
 }
 
 export function boardColours(board: BoardState): Record<number, string> {
   return (board.params.colours as Record<number, string> | undefined) ?? {};
 }
 
+export const hasEmpty = (values: Cell[]) => values.some((v) => v === null);
+
+/**
+ * Some sorted, distinct, friendly numbers for "add some numbers": small steps
+ * so a binary search over them is easy to follow.
+ */
+export function generateValues(n: number, rng: () => number = Math.random): number[] {
+  const out: number[] = [];
+  let v = 1 + Math.floor(rng() * 5);
+  for (let i = 0; i < n; i++) {
+    out.push(v);
+    v += 1 + Math.floor(rng() * 4);
+  }
+  return out;
+}
+
 /** Index an edit points at: explicit index, a position word, or a value's first index. */
-export function targetIndex(p: ArrayParams, values: number[]): number {
+export function targetIndex(p: ArrayParams, values: Cell[]): number {
   if (p.index !== undefined) return p.index;
   if (p.position === 'first') return 0;
   if (p.position === 'last') return values.length - 1;
@@ -55,47 +83,60 @@ export function targetIndex(p: ArrayParams, values: number[]): number {
 
 export function validateArray(p: ArrayParams, board: BoardState): Validation {
   if (!p.op) {
-    if (!p.values?.length) {
-      return p.count
-        ? { ok: false, missing: ['values'], errorKey: 'askValuesCount', vars: { count: p.count } }
-        : { ok: false, missing: ['values'], errorKey: 'askValues' };
-    }
-    if (p.values.length > MAX_BOXES) return { ok: false, errorKey: 'tooMany' };
+    const n = p.values?.length || p.count;
+    // No size and no numbers: nothing to draw yet.
+    if (!n) return { ok: false, missing: ['values'], errorKey: 'askValues' };
+    if (n > MAX_BOXES) return { ok: false, errorKey: 'tooMany' };
     return { ok: true };
   }
 
   const values = boardValues(board);
   if (!values) return { ok: false, errorKey: 'noArray' };
   const last = values.length - 1;
+  const indexOut = (index: number): Validation | null =>
+    index < 0 || index > last ? { ok: false, errorKey: 'indexOut', vars: { index, last } } : null;
 
   switch (p.op) {
     case 'change': {
-      if (p.index !== undefined) {
-        if (p.index < 0 || p.index > last) return { ok: false, errorKey: 'indexOut', vars: { index: p.index, last } };
-      } else if (p.from === undefined || !values.includes(p.from)) {
+      if (p.index !== undefined) return indexOut(p.index) ?? { ok: true };
+      if (p.from === undefined || !values.includes(p.from)) {
         return { ok: false, errorKey: 'valueNotFound', vars: { value: p.from ?? '?' } };
       }
       return { ok: true };
     }
     case 'add':
       return values.length >= MAX_BOXES ? { ok: false, errorKey: 'tooMany' } : { ok: true };
-    case 'colour': {
-      if (p.index !== undefined && (p.index < 0 || p.index > last)) {
-        return { ok: false, errorKey: 'indexOut', vars: { index: p.index, last } };
+    case 'colour':
+    case 'remove': {
+      if (p.index !== undefined) {
+        const out = indexOut(p.index);
+        if (out) return out;
       }
       if (p.value !== undefined && !values.includes(p.value)) {
         return { ok: false, errorKey: 'valueNotFound', vars: { value: p.value } };
       }
-      return targetIndex(p, values) < 0 ? { ok: false, errorKey: 'colourTarget' } : { ok: true };
-    }
-    case 'sort':
+      if (targetIndex(p, values) < 0) return { ok: false, errorKey: 'colourTarget' };
+      if (p.op === 'remove' && values.length <= 1) return { ok: false, errorKey: 'lastBox' };
       return { ok: true };
+    }
+    case 'fill':
+      if (p.values && p.values.length > MAX_BOXES) return { ok: false, errorKey: 'tooMany' };
+      return { ok: true };
+    case 'sort':
+      return hasEmpty(values) ? { ok: false, errorKey: 'arrayEmpty' } : { ok: true };
   }
 }
 
-/** Apply an edit to the array on the board; a create just keeps its values. */
-export function resolveArray(p: ArrayParams, board: BoardState): ArrayParams {
-  if (!p.op) return { values: p.values ?? [] };
+/** Apply an edit to the array on the board; a create keeps its values or makes empty boxes. */
+export function resolveArray(
+  p: ArrayParams,
+  board: BoardState,
+  rng: () => number = Math.random,
+): ArrayParams {
+  if (!p.op) {
+    const values: Cell[] = p.values?.length ? p.values : Array.from({ length: p.count ?? 0 }, () => null);
+    return { values };
+  }
 
   const values = [...(boardValues(board) ?? [])];
   const colours = { ...boardColours(board) };
@@ -103,9 +144,9 @@ export function resolveArray(p: ArrayParams, board: BoardState): ArrayParams {
   switch (p.op) {
     case 'change': {
       const index = p.index ?? values.indexOf(p.from as number);
-      const from = values[index] as number;
+      const from = values[index] ?? null;
       values[index] = p.to as number;
-      return { values, colours, op: 'change', from, to: p.to, index, edit: { kind: 'change', index } };
+      return { values, colours, op: 'change', from: from ?? undefined, to: p.to, index, edit: { kind: 'change', index } };
     }
     case 'add': {
       values.push(p.value as number);
@@ -116,9 +157,45 @@ export function resolveArray(p: ArrayParams, board: BoardState): ArrayParams {
       colours[index] = p.colour as string;
       return { values, colours, op: 'colour', colour: p.colour, index, edit: { kind: 'colour', index } };
     }
+    case 'remove': {
+      const index = targetIndex(p, values);
+      const removed = values[index];
+      values.splice(index, 1);
+      // Colours after the removed box shift left with their boxes.
+      const shifted: Record<number, string> = {};
+      for (const [k, c] of Object.entries(colours)) {
+        const i = Number(k);
+        if (i < index) shifted[i] = c;
+        else if (i > index) shifted[i - 1] = c;
+      }
+      return { values, colours: shifted, op: 'remove', value: removed ?? undefined, index, edit: { kind: 'remove', index } };
+    }
+    case 'fill': {
+      // Given numbers fill the empty boxes in order (or replace everything if
+      // they match the size); no numbers: make some up.
+      const empty = values.map((v, i) => (v === null ? i : -1)).filter((i) => i >= 0);
+      let filled: Cell[];
+      let indexes: number[];
+      if (p.values?.length && (p.values.length === values.length || empty.length === 0)) {
+        filled = [...p.values];
+        indexes = filled.map((_, i) => i);
+      } else {
+        const targets = empty.length ? empty : values.map((_, i) => i);
+        const supply = p.values?.length ? p.values : generateValues(targets.length, rng);
+        filled = [...values];
+        indexes = [];
+        targets.forEach((i, k) => {
+          if (k < supply.length) {
+            filled[i] = supply[k] as number;
+            indexes.push(i);
+          }
+        });
+      }
+      return { values: filled, colours, op: 'fill', edit: { kind: 'fill', indexes } };
+    }
     case 'sort': {
       // Stable sort that remembers where each value came from, so numbers can glide.
-      const order = values.map((v, i) => ({ v, i })).sort((a, b) => a.v - b.v || a.i - b.i);
+      const order = values.map((v, i) => ({ v: v as number, i })).sort((a, b) => a.v - b.v || a.i - b.i);
       const moveFrom = order.map((o) => o.i);
       const sortedColours: Record<number, string> = {};
       moveFrom.forEach((from, to) => {
@@ -134,21 +211,29 @@ export function resolveArray(p: ArrayParams, board: BoardState): ArrayParams {
   }
 }
 
-const isConsecutive = (v: number[]) => v.length > 2 && v.every((x, i) => i === 0 || x === (v[i - 1] as number) + 1);
+const isConsecutive = (v: Cell[]) =>
+  v.length > 2 && v.every((x, i) => x !== null && (i === 0 || x === (v[i - 1] as number) + 1));
 
 export function arrayReply(p: ArrayParams): Reply {
   const values = p.values ?? [];
-  const list = values.join(', ');
+  const list = values.map((v) => (v === null ? '_' : v)).join(', ');
   switch (p.op) {
     case 'change':
-      return { key: 'arr.changed', vars: { from: p.from ?? '', to: p.to ?? '' }, tone: 'success' };
+      return { key: 'arr.changed', vars: { from: p.from ?? '_', to: p.to ?? '' }, tone: 'success' };
     case 'add':
       return { key: 'arr.added', vars: { value: p.value ?? '' }, tone: 'success' };
     case 'colour':
       return { key: 'arr.coloured', vars: { index: p.index ?? '', colour: p.colour ?? '' }, tone: 'success' };
+    case 'remove':
+      return { key: 'arr.removed', vars: { value: p.value ?? '_' }, tone: 'success' };
+    case 'fill':
+      return { key: 'arr.filled', vars: { list }, tone: 'success' };
     case 'sort':
       return { key: 'arr.sorted', vars: { list }, tone: 'success' };
     default:
+      if (values.length > 0 && values.every((v) => v === null)) {
+        return { key: 'arr.empty', vars: { n: values.length }, tone: 'success' };
+      }
       return isConsecutive(values)
         ? {
             key: 'arr.range',
@@ -163,13 +248,16 @@ export function buildArraySteps(p: ArrayParams): Step<ArrayStepData>[] {
   const values = p.values ?? [];
   const build = !p.edit;
   const reply = arrayReply(p);
+  const fillCount = p.edit?.kind === 'fill' ? p.edit.indexes.length : 0;
   return [
     {
       id: build ? 'array.build' : `array.${p.op}`,
       data: { values, colours: p.colours ?? {}, build, edit: p.edit },
       captionKey: reply.key,
       captionVars: reply.vars,
-      holdMs: build ? Math.round(arrayBuildTimes(values.length).total * 1000) : 800,
+      holdMs: build
+        ? Math.round(arrayBuildTimes(values.length).total * 1000)
+        : 800 + fillCount * 250,
       reply,
     },
   ];

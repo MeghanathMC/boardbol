@@ -1,3 +1,4 @@
+import { extractNumbers } from '../../core/numbers';
 import { readArrayValues } from '../../core/ruleHelpers';
 import type { CommandRule } from '../../core/types';
 
@@ -59,6 +60,37 @@ export const arrayRules: CommandRule[] = [
     }),
   },
   {
+    // "add some numbers", "fill it", "put values in", "numbers daalo"
+    id: 'array.fill',
+    patterns: [
+      /\b(?:add|put|fill|insert|enter|give|write)\b.*\b(?:numbers?|values?|data)\b/,
+      /\b(?:numbers?|values?)\b.*\b(?:add|put|fill)\b/,
+      /^fill(?:\s+(?:it|them|in|up|the\s+array|the\s+boxes))*$/,
+    ],
+    toIntent: (_m, text) => {
+      const nums = extractNumbers(text);
+      return { action: 'edit', scene: 'array', params: nums.length >= 2 ? { op: 'fill', values: nums } : { op: 'fill' } };
+    },
+  },
+  {
+    id: 'array.remove',
+    patterns: [
+      /\b(?:remove|delete|drop|erase|take\s+out)\s+(?:the\s+)?(?:number\s+|value\s+)?(\d+)\b/,
+      /\b(\d+)\s+(?:ko\s+)?remove\b/,
+      /\b(?:remove|delete|drop)\s+(?:the\s+)?(first|last|middle)\b/,
+      /\b(?:remove|delete|drop)\s+(?:the\s+)?(?:index|box|position)\s+(\d+)/,
+    ],
+    toIntent: (m, text) => {
+      const pos = /\b(first|last|middle)\b/.exec(text)?.[1];
+      const idx = /\b(?:index|box|position)\s+(\d+)/.exec(text)?.[1];
+      const params: Record<string, unknown> = { op: 'remove' };
+      if (pos) params.position = pos;
+      else if (idx) params.index = Number(idx);
+      else params.value = Number(m[1]);
+      return { action: 'edit', scene: 'array', params };
+    },
+  },
+  {
     id: 'array.add',
     patterns: [
       /\b(?:add|append|push|insert)\s+(\d+)(?:\s+(?:at|to|in|on)\s+(?:the\s+)?(?:end|last|array|back))?\s*$/,
@@ -68,8 +100,13 @@ export const arrayRules: CommandRule[] = [
     toIntent: (m) => ({ action: 'edit', scene: 'array', params: { op: 'add', value: Number(m[1]) } }),
   },
   {
+    // Needs an action word ("make an array of 10") or actual numbers ("array 3 7 9"),
+    // so teaching talk like "an array is a row of boxes" doesn't draw anything.
     id: 'array.create',
-    patterns: [/\barray\b/],
+    patterns: [
+      /^(?=.*\b(?:make|create|draw|build|show|give|need|want|new|start|only)\b).*\barray\b/,
+      /\barray\b.*\b\d+\s+(?:to\s+)?\d+/,
+    ],
     toIntent: (_m, text) => ({ action: 'create', scene: 'array', params: { ...readArrayValues(text) } }),
   },
 ];

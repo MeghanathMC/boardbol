@@ -7,7 +7,7 @@ import { createPipeline } from '../core/pipeline';
 import { fixVocab } from '../core/vocab';
 import { stripWake } from '../core/wake';
 import type { Intent, Reply } from '../core/types';
-import { ApiParseLLM } from '../providers/llm/apiParse';
+import { ServerUnderstander } from '../providers/llm/understandClient';
 import { ALL_RULES, getScene } from '../scenes/registry';
 import { useBoard } from './board';
 import { deliver, stopSpeaking } from './replies';
@@ -140,6 +140,18 @@ export const pipeline = createPipeline({
     say(reply, intent);
   },
   setPending: (p) => useBoard.getState().setPending(p),
-  // Claude fallback: only asked when no rule matched and the server has a key.
-  llm: new ApiParseLLM(() => useBoard.getState().aiStatus === 'ready'),
+  // Claude-first understanding whenever the server has a key; rules otherwise.
+  understander: new ServerUnderstander(() => useBoard.getState().aiStatus === 'ready'),
+  waitForIdle,
+  onThinking: (on) => useBoard.getState().setThinking(on),
 });
+
+/** Resolve once the current scene has played through, plus a short beat to take it in. */
+async function waitForIdle(): Promise<void> {
+  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  await sleep(50);
+  while (useBoard.getState().playing) await sleep(100);
+  const s = useBoard.getState();
+  const last = s.steps[s.stepIndex];
+  await sleep(Math.min(6000, (last?.holdMs ?? 1500) / s.speed) + 300);
+}

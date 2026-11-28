@@ -39,6 +39,8 @@ export interface UiState {
   cheatSheetOpen: boolean;
   /** Demo mode is playing the scripted flow. */
   demoRunning: boolean;
+  /** The AI layer is working out what a sentence meant. */
+  thinking: boolean;
   /** Whether the optional Claude fallback has a key on the server. */
   aiStatus: 'unknown' | 'ready' | 'key not set';
 }
@@ -76,6 +78,7 @@ export interface BoardActions {
   toggleCheatSheet(open?: boolean): void;
   setAiStatus(status: UiState['aiStatus']): void;
   setDemoRunning(on: boolean): void;
+  setThinking(on: boolean): void;
 }
 
 export type BoardStore = BoardState & UiState & BoardActions;
@@ -122,6 +125,7 @@ export function initialBoardState(): BoardState & UiState {
     cheatSheetOpen: false,
     aiStatus: 'unknown',
     demoRunning: false,
+    thinking: false,
   };
 }
 
@@ -316,6 +320,10 @@ export const useBoard = create<BoardStore>()((set, get) => ({
 
   setDemoRunning(demoRunning) {
     set({ demoRunning });
+  },
+
+  setThinking(thinking) {
+    set({ thinking });
   },
 }));
 

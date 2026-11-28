@@ -7,7 +7,8 @@ export type CellState = 'normal' | 'active' | 'discard' | 'found' | 'checked' | 
 export type { ArrayEdit };
 
 export interface ArrayViewProps {
-  values: number[];
+  /** null = an empty box, still waiting for its number. */
+  values: (number | null)[];
   colours?: Record<number, string>;
   /** Play the 4-phase build: outline, dividers, values, indexes. */
   build: boolean;
@@ -140,24 +141,28 @@ export function ArrayView({ values, colours = {}, build, edit, states, stateDela
         );
       })}
 
-      {/* 3. Values, one cell at a time */}
+      {/* 3. Values, one cell at a time (empty boxes have none yet) */}
       {values.map((v, i) => {
+        if (v === null) return null;
         const st = stateOf(i);
         const changed = animEdit && 'index' in animEdit && animEdit.kind !== 'colour' && animEdit.index === i;
+        const fillOrder = animEdit?.kind === 'fill' ? animEdit.indexes.indexOf(i) : -1;
         const from = animEdit?.kind === 'sort' ? animEdit.moveFrom[i] : undefined;
         const dx = from !== undefined ? (from - i) * CELL : 0;
         const initial = playBuild
           ? { opacity: 0, y: -10, x: 0 }
-          : changed
+          : changed || fillOrder >= 0
             ? { opacity: 0, y: -16, x: 0 }
             : dx
               ? { opacity: 1, y: 0, x: dx }
               : false;
         const transition = playBuild
           ? tm.t(B.values.start + B.values.gap * i, B.values.dur)
-          : changed
-            ? tm.t(0.15, 0.3)
-            : tm.t(0, 0.6);
+          : fillOrder >= 0
+            ? tm.t(0.1 + fillOrder * 0.25, 0.3)
+            : changed
+              ? tm.t(0.15, 0.3)
+              : tm.t(0, 0.6);
         return (
           <motion.text
             key={`v-${i}-${v}`}

@@ -1,0 +1,84 @@
+/**
+ * Contracts and helpers for the AI understanding layer (Claude-first).
+ * Pure: no React, no browser. The provider that calls the server lives in
+ * providers/llm/; the pipeline decides when to use it.
+ */
+import type { BoardState, Intent, Language } from './types';
+
+/** One recent exchange, so follow-ups like "add some numbers" have context. */
+export interface Turn {
+  said: string;
+  did: string;
+}
+
+export interface UnderstandRequest {
+  /** What the speech engine heard (best first, up to 3), wake word removed. */
+  alternatives: string[];
+  board: BoardContext;
+  history: Turn[];
+}
+
+export interface BoardUnderstanding {
+  /** false: the teacher was talking to the class, not the board. */
+  forBoard: boolean;
+  actions: Intent[];
+  /** A short caption from the model, already in the teacher's language. */
+  reply: string | null;
+  language: Language;
+}
+
+export interface Understander {
+  /** True when the server has a key, so the AI layer is worth calling. */
+  isEnabled(): boolean;
+  /** null on any failure: the pipeline then falls back to the rule parser. */
+  understand(req: UnderstandRequest): Promise<BoardUnderstanding | null>;
+}
+
+/** What the model needs to know about the board, kept small. */
+export interface BoardContext {
+  scene: BoardState['scene'];
+  array?: { values: (number | null)[]; sorted: boolean; colours?: Record<number, string> };
+  search?: { method: 'binary' | 'linear'; target: unknown };
+  linkedList?: number[];
+  triangle?: unknown;
+  step?: string;
+  playing: boolean;
+  speed: BoardState['speed'];
+  explaining: boolean;
+  waitingFor?: string[];
+}
+
+const ARRAY_SCENES = new Set(['array', 'binary_search', 'linear_search']);
+
+export function buildBoardContext(board: BoardState): BoardContext {
+  const ctx: BoardContext = {
+    scene: board.scene,
+    playing: board.playing,
+    speed: board.speed,
+    explaining: board.narrate,
+  };
+  const p = board.params;
+  if (board.scene && ARRAY_SCENES.has(board.scene) && Array.isArray(p.values)) {
+    const values = p.values as (number | null)[];
+    const sorted = values.every((v, i) => v !== null && (i === 0 || (values[i - 1] as number) <= v));
+    const colours = p.colours as Record<number, string> | undefined;
+    ctx.array = { values, sorted, ...(colours && Object.keys(colours).length ? { colours } : {}) };
+  }
+  if (board.scene === 'binary_search' || board.scene === 'linear_search') {
+    ctx.search = { method: board.scene === 'binary_search' ? 'binary' : 'linear', target: p.target };
+  }
+  if (board.scene === 'linked_list' && Array.isArray(p.values)) ctx.linkedList = p.values as number[];
+  if (board.scene === 'right_triangle') ctx.triangle = p.sides;
+  if (board.steps.length > 1) ctx.step = `${board.stepIndex + 1} of ${board.steps.length}`;
+  if (board.pending) ctx.waitingFor = board.pending.missing;
+  return ctx;
+}
+
+/** One line describing what an intent did, for the history the model sees. */
+export function describeIntent(i: Intent): string {
+  const what = i.control ?? i.scene ?? '';
+  const params = Object.keys(i.params).length ? ` ${JSON.stringify(i.params)}` : '';
+  return `${i.action} ${what}${params}`.trim().slice(0, 160);
+}
+
+export const HISTORY_TURNS = 6;

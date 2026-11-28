@@ -3,7 +3,7 @@ import express from 'express';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseWithClaude } from './parse.js';
+import { understand, type UnderstandRequest } from './understand.js';
 
 const PORT = Number(process.env.PORT ?? 3000);
 // A key copied straight from .env.example ("your-...-here") counts as not set.
@@ -33,32 +33,45 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
-// LLM fallback for sentences the rule parser misses (T32). Without a key it
-// answers "key not set" and the browser keeps using the rule parser alone.
-app.post('/api/parse', async (req, res) => {
-  const text = typeof req.body?.text === 'string' ? req.body.text.trim().slice(0, 300) : '';
-  if (!text) {
-    res.status(400).json({ error: 'text required' });
+const isStrings = (v: unknown): v is string[] =>
+  Array.isArray(v) && v.length > 0 && v.length <= 3 && v.every((x) => typeof x === 'string');
+
+// Natural-language understanding (Claude-first). Without a key it answers
+// "key not set" and the browser uses its rule parser alone.
+app.post('/api/understand', async (req, res) => {
+  const body = req.body as Partial<UnderstandRequest> | undefined;
+  if (!body || !isStrings(body.alternatives)) {
+    res.status(400).json({ error: 'alternatives required' });
     return;
   }
   if (!ANTHROPIC_API_KEY) {
     res.json({ error: 'key not set' });
     return;
   }
+  const request: UnderstandRequest = {
+    alternatives: body.alternatives.map((a) => a.slice(0, 300)),
+    board: body.board ?? null,
+    history: Array.isArray(body.history)
+      ? body.history
+          .slice(-6)
+          .filter((h) => h && typeof h.said === 'string' && typeof h.did === 'string')
+          .map((h) => ({ said: h.said.slice(0, 200), did: h.did.slice(0, 200) }))
+      : [],
+  };
   try {
-    res.json(await parseWithClaude(ANTHROPIC_API_KEY, text));
+    res.json(await understand(ANTHROPIC_API_KEY, request));
   } catch (err) {
-    // Most specific first. The browser treats any error as "not understood".
+    // Most specific first. The browser falls back to its rules on any error.
     if (err instanceof Anthropic.AuthenticationError) {
-      console.error('[boardbol] /api/parse: invalid ANTHROPIC_API_KEY');
+      console.error('[boardbol] /api/understand: invalid ANTHROPIC_API_KEY');
       res.status(502).json({ error: 'invalid key' });
     } else if (err instanceof Anthropic.RateLimitError) {
       res.status(503).json({ error: 'rate limited' });
     } else if (err instanceof Anthropic.APIError) {
-      console.error(`[boardbol] /api/parse: API error ${err.status}: ${err.message}`);
+      console.error(`[boardbol] /api/understand: API error ${err.status}: ${err.message}`);
       res.status(502).json({ error: 'llm error' });
     } else {
-      console.error('[boardbol] /api/parse:', err);
+      console.error('[boardbol] /api/understand:', err);
       res.status(500).json({ error: 'llm unavailable' });
     }
   }
@@ -80,6 +93,6 @@ if (existsSync(webDist)) {
 
 app.listen(PORT, () => {
   console.log(`[boardbol] listening on http://localhost:${PORT}`);
-  console.log(`[boardbol] LLM fallback: ${ANTHROPIC_API_KEY ? 'ready' : 'key not set'}`);
+  console.log(`[boardbol] Claude understanding: ${ANTHROPIC_API_KEY ? 'ready' : 'key not set (rules only)'}`);
   console.log(`[boardbol] Sarvam STT:   ${SARVAM_API_KEY ? 'ready' : 'key not set'}`);
 });

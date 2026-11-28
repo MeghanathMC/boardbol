@@ -1,7 +1,7 @@
 /** Binary search scene logic (T24). Pure: no React. */
 import { z } from 'zod';
 import type { BoardState, Step, Validation } from '../../core/types';
-import { boardColours, boardValues } from '../array/steps';
+import { boardColours, boardValues, hasEmpty } from '../array/steps';
 import { isSortedAsc } from '../shared/arrayLayout';
 
 export const searchSchema = z.object({ target: z.number().int().optional() }).passthrough();
@@ -31,7 +31,9 @@ export interface BsStepData {
 
 /** Shared by binary and linear search: an array must be on the board. */
 export function validateSearch(p: SearchParams, board: BoardState): Validation {
-  if (!boardValues(board)) return { ok: false, errorKey: 'noArray' };
+  const values = boardValues(board);
+  if (!values) return { ok: false, errorKey: 'noArray' };
+  if (hasEmpty(values)) return { ok: false, errorKey: 'arrayEmpty' };
   if (p.target === undefined) return { ok: false, missing: ['target'], errorKey: 'askTarget' };
   return { ok: true };
 }
@@ -45,7 +47,8 @@ export function validateBinary(p: SearchParams, board: BoardState): Validation {
 }
 
 export function resolveSearch(p: SearchParams, board: BoardState): SearchParams {
-  return { target: p.target, values: boardValues(board) ?? [], colours: boardColours(board) };
+  // validateSearch has already ruled out empty boxes.
+  return { target: p.target, values: (boardValues(board) ?? []) as number[], colours: boardColours(board) };
 }
 
 const plural = (n: number) => (n === 1 ? 'step' : 'steps');

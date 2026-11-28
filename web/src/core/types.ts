@@ -212,11 +212,6 @@ export interface TTSProvider {
   cancel(): void;
 }
 
-/** v1: calls /api/parse on the server. */
-export interface IntentLLM {
-  parse(raw: string): Promise<Intent | null>;
-}
-
 // ---------------------------------------------------------------------------
 // Theme
 // ---------------------------------------------------------------------------

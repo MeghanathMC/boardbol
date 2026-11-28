@@ -31,11 +31,20 @@ describe('clarifying questions', () => {
     expect(s().pending).toBeNull();
   });
 
-  it('a count without numbers asks which numbers', async () => {
-    await say('Board, make an array of 5 elements');
-    expect(reply()).toMatchObject({ key: 'askValuesCount', vars: { count: 5 } });
-    await say('Board, 1 to 5');
-    expect(s().params.values).toEqual([1, 2, 3, 4, 5]);
+  it('a size without numbers draws empty boxes; "add some numbers" fills them', async () => {
+    await say('only make an array of 5 elements');
+    expect(s().params.values).toEqual([null, null, null, null, null]);
+    await say('add some numbers');
+    const values = s().params.values as number[];
+    expect(values).toHaveLength(5);
+    expect(values.every((v) => typeof v === 'number')).toBe(true);
+    expect([...values].sort((a, b) => a - b)).toEqual(values);
+  });
+
+  it('searching an array with empty boxes asks for numbers first', async () => {
+    await say('make an array of 3 elements');
+    await say('binary search for 4');
+    expect(reply()?.key).toBe('arrayEmpty');
   });
 
   it('binary search without a number asks for it', async () => {

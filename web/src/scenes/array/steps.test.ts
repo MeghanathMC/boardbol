@@ -7,9 +7,18 @@ const withArray = (values: number[], colours: Record<number, string> = {}) =>
   board({ scene: 'array', params: { values, colours } });
 
 describe('array: validate', () => {
-  it('asks for values when none are given', () => {
+  it('asks only when there is neither a size nor numbers', () => {
     expect(validateArray({}, board())).toMatchObject({ ok: false, missing: ['values'], errorKey: 'askValues' });
-    expect(validateArray({ count: 5 }, board())).toMatchObject({ errorKey: 'askValuesCount', vars: { count: 5 } });
+    expect(validateArray({ count: 5 }, board()).ok).toBe(true);
+  });
+
+  it('a size alone makes empty boxes', () => {
+    expect(resolveArray({ count: 4 }, board()).values).toEqual([null, null, null, null]);
+    expect(buildArraySteps(resolveArray({ count: 4 }, board()))[0]?.reply).toMatchObject({ key: 'arr.empty', vars: { n: 4 } });
+  });
+
+  it('sorting an array with empty boxes asks for numbers first', () => {
+    expect(validateArray({ op: 'sort' }, withArray([null, 2] as never))).toMatchObject({ errorKey: 'arrayEmpty' });
   });
   it('caps at 16 boxes', () => {
     expect(validateArray({ values: Array.from({ length: 17 }, (_, i) => i) }, board())).toMatchObject({ errorKey: 'tooMany' });
@@ -67,5 +76,37 @@ describe('array: steps', () => {
   it('an edit does not rebuild the array', () => {
     const p = resolveArray({ op: 'change', from: 1, to: 9 }, withArray([1, 2]));
     expect(buildArraySteps(p)[0]?.data.build).toBe(false);
+  });
+});
+
+describe('array: fill and remove', () => {
+  const seq = (...xs: number[]) => {
+    let i = 0;
+    return () => xs[i++ % xs.length] as number;
+  };
+
+  it('"add some numbers" fills empty boxes with sorted, distinct numbers', () => {
+    const r = resolveArray({ op: 'fill' }, withArray([null, null, null] as never), seq(0, 0.5, 0.9));
+    expect(r.values).toEqual([1, 4, 8]);
+    expect(r.edit).toEqual({ kind: 'fill', indexes: [0, 1, 2] });
+  });
+
+  it('given numbers fill only the empty boxes, in order', () => {
+    const r = resolveArray({ op: 'fill', values: [7, 9] }, withArray([1, null, null] as never));
+    expect(r.values).toEqual([1, 7, 9]);
+  });
+
+  it('numbers matching the size replace the whole array', () => {
+    expect(resolveArray({ op: 'fill', values: [4, 5] }, withArray([1, 2])).values).toEqual([4, 5]);
+  });
+
+  it('remove takes out a value and shifts colours with their boxes', () => {
+    const r = resolveArray({ op: 'remove', value: 2 }, withArray([1, 2, 3], { 2: 'red' }));
+    expect(r.values).toEqual([1, 3]);
+    expect(r.colours).toEqual({ 1: 'red' });
+  });
+
+  it('cannot remove the last box', () => {
+    expect(validateArray({ op: 'remove', value: 1 }, withArray([1]))).toMatchObject({ errorKey: 'lastBox' });
   });
 });

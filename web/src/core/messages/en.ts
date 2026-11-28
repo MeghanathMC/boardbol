@@ -63,7 +63,7 @@ export const en = {
   'help': 'Help and voice commands',
 
   // Cheat sheet
-  'cheat.title': 'Say any of these',
+  'cheat.title': 'Things you can say',
   'cheat.close': 'Close',
   'cheat.controls': 'Playback and history',
   'cheat.hinglish': 'Hinglish works too: “12 ko search karo”, “das elements ka array banao, 1 se 10”. Starting with “Board, …” also works.',
@@ -72,11 +72,15 @@ export const en = {
   'caption.start': 'Listening — try “binary search for 12”',
   'caption.demo': 'Demo',
 
+  'status.thinking': 'Thinking…',
+
   // Pipeline replies
   didntCatch: 'Didn’t catch that — say it again?',
   unsupported:
     'I can draw arrays, searches, linked lists and right triangles. Try: “binary search for 12”.',
   heard: '“{text}”',
+  /** Free text from the AI layer (already in the teacher's language). */
+  raw: '{text}',
 
   // Playback and history replies
   speed: 'Speed {speed}x',
@@ -111,6 +115,11 @@ export const en = {
   'arr.added': 'Added {value} at the end',
   'arr.coloured': 'Coloured index {index} {colour}',
   'arr.sorted': 'Sorted: {list}',
+  'arr.empty': 'Array of {n} empty boxes — now add some numbers',
+  'arr.filled': 'Filled: {list}',
+  'arr.removed': 'Removed {value}',
+  arrayEmpty: 'Some boxes are still empty. Add numbers first, like “add some numbers”.',
+  lastBox: 'An array needs at least one box',
   askValues: 'How many elements, and which numbers?',
   askValuesCount: 'Which {count} numbers should go in the array?',
   tooMany: 'I can show up to 16 boxes',
@@ -184,8 +193,8 @@ export const en = {
   // Mic problems and banners
   'banner.demo': 'Watch the demo',
   'banner.close': 'Dismiss',
-  'ai.keyNotSet': 'AI fallback: key not set',
-  'ai.ready': 'AI fallback: on',
+  'ai.keyNotSet': 'Natural speech is off (no ANTHROPIC_API_KEY): use phrases like these',
+  'ai.ready': 'Natural speech is on: say it your own way, follow-ups included',
   micBlocked: 'Allow microphone access in Chrome to use BoardBol',
   unsupportedBrowser: 'Voice needs Chrome or Edge. You can still watch the demo.',
   network: 'Voice needs internet. Reconnect to continue.',

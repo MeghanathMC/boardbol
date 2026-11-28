@@ -2,13 +2,13 @@
  * The one entry point for every input (T18). Live speech, demo mode and tests
  * all call handleUtterance(), so whatever the demo shows is what voice does.
  *
- *   alternatives -> parse (wake, normalise, vocab, rules)
- *                -> optional LLM fallback
- *                -> clarifying-question answers
- *                -> scene validation
- *                -> apply
+ *   alternatives -> exact playback words ("pause", "undo"): handled locally, instantly
+ *                -> AI understanding (Claude, when the server has a key): the
+ *                   sentence + board state + recent turns -> 0..4 actions
+ *                -> otherwise the rule parser (wake, normalise, vocab, rules)
+ *                -> clarifying-question answers -> scene validation -> apply
  *
- * Pure: the store, scenes and LLM are passed in as dependencies.
+ * Pure: the store, scenes and the AI provider are passed in as dependencies.
  */
 import { parse } from './parser';
 import type {
@@ -16,11 +16,17 @@ import type {
   BoardState,
   CommandRule,
   Intent,
-  IntentLLM,
   Reply,
   SceneId,
   SceneLogic,
 } from './types';
+import {
+  buildBoardContext,
+  describeIntent,
+  HISTORY_TURNS,
+  type Turn,
+  type Understander,
+} from './understand';
 import { stripWake } from './wake';
 
 export interface PipelineDeps {
@@ -33,7 +39,12 @@ export interface PipelineDeps {
   /** Show (and maybe speak) a reply that the pipeline itself decided on. */
   reply(reply: Reply, intent?: Intent): void;
   setPending(pending: BoardState['pending']): void;
-  llm?: IntentLLM;
+  /** Claude-first understanding; when absent or disabled, rules run alone. */
+  understander?: Understander;
+  /** Resolve when the current scene has finished playing (between multi-step actions). */
+  waitForIdle?(): Promise<void>;
+  /** The AI layer is working on a sentence (show "Thinking…"). */
+  onThinking?(on: boolean): void;
 }
 
 export type Outcome =
@@ -88,16 +99,68 @@ export function mergeAnswer(pending: Intent, missing: string[], answer: Intent):
   };
 }
 
+/** Exact playback and history words: unambiguous, so they never wait on the network. */
+const LOCAL_ACTIONS = new Set<Intent['action']>(['control', 'undo', 'redo', 'clear']);
+
 export function createPipeline(deps: PipelineDeps) {
-  async function runLLM(raw: string, source: Intent['source']): Promise<Intent | null> {
-    if (!deps.llm) return null;
+  const history: Turn[] = [];
+
+  function remember(said: string, did: string): void {
+    history.push({ said: said.slice(0, 200), did });
+    if (history.length > HISTORY_TURNS) history.shift();
+  }
+
+  function outcomeSummary(o: Outcome): string {
+    if (o.kind === 'applied') return describeIntent(o.intent);
+    if (o.kind === 'asked') return `asked for ${o.missing.join(', ')}`;
+    if (o.kind === 'rejected') return `refused: ${o.errorKey}`;
+    return 'nothing';
+  }
+
+  /** Ask the AI layer. Returns null when it is off or fails, so rules take over. */
+  async function tryUnderstand(alternatives: Alternative[]): Promise<Outcome | null> {
+    const u = deps.understander;
+    if (!u?.isEnabled()) return null;
+    const said = alternatives.map((a) => (stripWake(a.transcript) ?? a.transcript).trim()).filter(Boolean);
+    if (!said.length) return null;
+
+    deps.onThinking?.(true);
+    let result;
     try {
-      const text = stripWake(raw) ?? raw;
-      const intent = await deps.llm.parse(text);
-      return intent ? { ...intent, source: source === 'demo' ? 'demo' : 'llm' } : null;
+      result = await u.understand({
+        alternatives: said.slice(0, 3),
+        board: buildBoardContext(deps.getBoard()),
+        history: [...history],
+      });
     } catch {
-      return null;
+      result = null;
+    } finally {
+      deps.onThinking?.(false);
     }
+    if (!result) return null;
+
+    if (!result.forBoard || result.actions.length === 0) {
+      // Talk to the class, or something the board can't draw (then a short reply).
+      if (result.reply) {
+        deps.reply({ key: 'raw', vars: { text: result.reply }, tone: 'info' });
+        remember(said[0] as string, `replied: ${result.reply}`);
+        return { kind: 'unknown' };
+      }
+      return { kind: 'ignored' };
+    }
+
+    let last: Outcome = { kind: 'ignored' };
+    const did: string[] = [];
+    for (let i = 0; i < result.actions.length; i++) {
+      // "make an array 1 to 10 and search for 7": let each scene finish first.
+      if (i > 0) await deps.waitForIdle?.();
+      last = dispatch(result.actions[i] as Intent);
+      did.push(outcomeSummary(last));
+      // Stop at a question or refusal: the rest depended on it.
+      if (last.kind === 'asked' || last.kind === 'rejected') break;
+    }
+    remember(said[0] as string, did.join('; '));
+    return last;
   }
 
   async function handleUtterance(
@@ -107,6 +170,15 @@ export function createPipeline(deps: PipelineDeps) {
     const source = opts.source ?? 'rules';
     const result = parse(alternatives, deps.rules, { source });
 
+    // Exact playback words act instantly; everything else asks the AI first.
+    const local = result.kind === 'intent' && LOCAL_ACTIONS.has(result.intent.action);
+    if (!local && source !== 'demo') {
+      const viaAI = await tryUnderstand(alternatives);
+      if (viaAI) return viaAI;
+    }
+
+    const said = alternatives[0]?.transcript ?? '';
+
     if (result.kind === 'ignored') return { kind: 'ignored' };
 
     if (result.kind === 'lowConfidence') {
@@ -114,14 +186,14 @@ export function createPipeline(deps: PipelineDeps) {
       return { kind: 'lowConfidence' };
     }
 
-    let intent: Intent | null = result.kind === 'intent' ? result.intent : null;
-    if (result.kind === 'unknown') intent = await runLLM(result.raw, source);
-    if (!intent) {
+    if (result.kind === 'unknown') {
       deps.reply({ key: 'unsupported', tone: 'info' });
       return { kind: 'unknown' };
     }
 
-    return dispatch(intent);
+    const outcome = dispatch(result.intent);
+    if (outcome.kind !== 'ignored') remember(stripWake(said) ?? said, outcomeSummary(outcome));
+    return outcome;
   }
 
   function dispatch(incoming: Intent): Outcome {
@@ -154,7 +226,7 @@ export function createPipeline(deps: PipelineDeps) {
 
     if (intent.scene && SCENE_ACTIONS.has(intent.action)) {
       const scene = deps.getScene(intent.scene);
-      // A model's guess must match the scene's params shape before it can draw anything.
+      // A model's answer must match the scene's params shape before it can draw anything.
       if (scene && intent.source === 'llm' && !scene.schema.safeParse(intent.params).success) {
         deps.reply({ key: 'unsupported', tone: 'info' }, intent);
         return { kind: 'unknown' };

@@ -39,6 +39,10 @@ export const hi: Partial<Record<string, string>> = {
   'arr.added': '{value} end mein jod diya',
   'arr.coloured': 'Index {index} ko {colour} kar diya',
   'arr.sorted': 'Sort ho gaya: {list}',
+  'arr.empty': '{n} khaali boxes ka array — ab numbers daaliye',
+  'arr.filled': 'Numbers daal diye: {list}',
+  'arr.removed': '{value} hata diya',
+  arrayEmpty: 'Kuch boxes abhi khaali hain. Pehle numbers daaliye.',
   askValues: 'Kitne elements, aur kaun se numbers?',
   askValuesCount: 'Array mein kaun se {count} numbers daalun?',
   tooMany: 'Main 16 boxes tak dikha sakta hoon',
@@ -97,4 +101,5 @@ export const hi: Partial<Record<string, string>> = {
   network: 'Voice ke liye internet chahiye. Phir se connect karein.',
   'banner.demo': 'Demo dekhiye',
   'status.demo': 'Demo chal raha hai',
+  'status.thinking': 'Soch raha hoon…',
 };

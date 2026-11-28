@@ -66,12 +66,8 @@ export const en = {
   'cheat.title': 'Say “Board” and then…',
   'cheat.close': 'Close',
   'cheat.wake': 'Board,',
-  'cheat.ex1': 'make an array of 10 elements, 5 to 14',
-  'cheat.ex2': 'binary search for 12',
-  'cheat.ex3': 'linear search for 8',
-  'cheat.ex4': 'change 14 to 40',
-  'cheat.ex5': 'slower · faster · pause · play · go back',
-  'cheat.ex6': 'undo · redo · clear',
+  'cheat.controls': 'Playback and history',
+  'cheat.hinglish': 'Hinglish works too: “Board, 12 ko search karo”, “Board, das elements ka array banao, 1 se 10”.',
 
   // Captions
   'caption.start': 'Say “Board” and a command',

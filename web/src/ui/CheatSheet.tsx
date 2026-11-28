@@ -1,9 +1,23 @@
 import { useEffect } from 'react';
+import { controlExamples } from '../core/commonRules';
 import { t } from '../core/messages';
+import { SCENES } from '../scenes/registry';
 import { useBoard } from '../store/board';
 
-// Placeholder list. T34 builds this from each scene's `examples` in the registry.
-const EXAMPLE_KEYS = ['cheat.ex1', 'cheat.ex2', 'cheat.ex3', 'cheat.ex4', 'cheat.ex5', 'cheat.ex6'];
+/** Teaching order for the cheat sheet; scenes not listed (new ones) go at the end. */
+const DISPLAY_ORDER = ['array', 'binary_search', 'linear_search', 'linked_list', 'right_triangle'];
+const rank = (id: string) => {
+  const i = DISPLAY_ORDER.indexOf(id);
+  return i < 0 ? DISPLAY_ORDER.length : i;
+};
+
+/** Built from each scene's `examples` (T34): a new scene shows up here by itself. */
+const GROUPS = [
+  ...[...SCENES]
+    .sort((a, b) => rank(a.id) - rank(b.id))
+    .map((s) => ({ titleKey: `scene.${s.id}`, examples: s.examples })),
+  { titleKey: 'cheat.controls', examples: controlExamples },
+];
 
 /** Popover of example voice commands, opened from the dock or help button. */
 export function CheatSheet() {
@@ -30,13 +44,21 @@ export function CheatSheet() {
           {t('cheat.close')}
         </button>
       </div>
-      <ul className="cheat-list">
-        {EXAMPLE_KEYS.map((k) => (
-          <li key={k}>
-            <span className="cheat-wake">{t('cheat.wake')}</span> {t(k)}
-          </li>
+      <div className="cheat-body">
+        {GROUPS.map((g) => (
+          <section key={g.titleKey} className="cheat-group">
+            <h3 className="cheat-group-title">{t(g.titleKey)}</h3>
+            <ul className="cheat-list">
+              {g.examples.map((ex) => (
+                <li key={ex}>
+                  <span className="cheat-wake">{t('cheat.wake')}</span> {ex}
+                </li>
+              ))}
+            </ul>
+          </section>
         ))}
-      </ul>
+        <p className="cheat-hinglish">{t('cheat.hinglish')}</p>
+      </div>
       {aiStatus !== 'unknown' && (
         <p className={`ai-badge ${aiStatus === 'ready' ? 'is-on' : ''}`}>
           {t(aiStatus === 'ready' ? 'ai.ready' : 'ai.keyNotSet')}

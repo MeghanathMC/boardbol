@@ -74,3 +74,11 @@ export const fallbackRules: CommandRule[] = [
     toIntent: (_m, text) => ({ action: 'answer', scene: null, params: { ...readArrayValues(text) } }),
   },
 ];
+
+/** Shown in the cheat sheet under "Playback and history". */
+export const controlExamples: string[] = [
+  'slower · faster · pause · play',
+  'next step · go back · replay',
+  'undo · redo · clear',
+  'explain while you run',
+];

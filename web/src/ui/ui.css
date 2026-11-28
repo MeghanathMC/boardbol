@@ -453,7 +453,7 @@
   left: 50%;
   bottom: 80px;
   transform: translateX(-50%);
-  width: min(380px, calc(100vw - 32px));
+  width: min(440px, calc(100vw - 32px));
   padding: 14px 16px 16px;
   z-index: 5;
 }
@@ -469,6 +469,28 @@
   margin: 0;
   font-size: 14px;
   font-weight: 600;
+}
+
+.cheat-body {
+  max-height: min(60vh, 520px);
+  overflow-y: auto;
+  display: grid;
+  gap: 12px;
+  padding-right: 2px;
+}
+
+.cheat-group-title {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: none;
+}
+
+.cheat-hinglish {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
 }
 
 .cheat-list {

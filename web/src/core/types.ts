@@ -44,7 +44,19 @@ export interface SpeechProvider {
 // Scenes: identity and steps
 // ---------------------------------------------------------------------------
 
-export type SceneId = 'array' | 'linear_search' | 'binary_search' | 'linked_list' | 'right_triangle';
+export type SceneId =
+  | 'array'
+  | 'linear_search'
+  | 'binary_search'
+  | 'sort'
+  | 'linked_list'
+  | 'graph'
+  | 'right_triangle'
+  | 'projectile'
+  | 'atom';
+
+/** Subject areas, for grouping in the cheat sheet, the title and the AI prompt. */
+export type Domain = 'cs' | 'maths' | 'physics' | 'chemistry';
 
 /** Key into the message catalogue: 'found', 'notSorted', 'didntCatch', ... */
 export type MessageKey = string;
@@ -62,6 +74,8 @@ export interface Step<D = unknown> {
   holdMs?: number;
   /** Caption-bar reply shown when this step is reached, e.g. "Found 12 at index 7 in 2 steps". */
   reply?: Reply;
+  /** 'pass' steps are kept by "show only passes"; others are detail. */
+  level?: 'detail' | 'pass';
 }
 
 /** Default time on a step at 1x speed (PRD: 1.5 s). */
@@ -87,7 +101,20 @@ export type Action =
   | 'sort'
   | 'answer';
 
-export type ControlKind = 'play' | 'pause' | 'next' | 'back' | 'replay' | 'slower' | 'faster';
+export type ControlKind =
+  | 'play'
+  | 'pause'
+  | 'next'
+  | 'back'
+  | 'replay'
+  | 'slower'
+  | 'faster'
+  /** Jump to the last step. */
+  | 'end'
+  /** Play only the 'pass' steps (long sorts). */
+  | 'passes'
+  /** Play every step again. */
+  | 'detail';
 
 export type Language = 'en' | 'hi' | 'mixed';
 
@@ -177,6 +204,7 @@ export const HISTORY_LIMIT = 20;
 export interface SceneLogic<P = unknown, D = unknown> {
   id: SceneId;
   label: string;
+  domain: Domain;
   /** Params shape; doubles as LLM output validation later. */
   schema: ZodType<P>;
   /** e.g. binary_search requires an array on the canvas. */

@@ -12,6 +12,7 @@ import {
 
 export const binarySearchScene: SceneDefinition<SearchParams, BsStepData> = {
   id: 'binary_search',
+  domain: 'cs',
   label: 'Binary search',
   schema: searchSchema,
   requires: ['array'],

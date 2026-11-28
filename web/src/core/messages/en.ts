@@ -149,6 +149,38 @@ export const en = {
   check: 'check',
   checks: 'checks',
 
+  // Sorting
+  'scene.sort': 'Sorting',
+  'sort.bubble': 'Bubble sort',
+  'sort.merge': 'Merge sort',
+  sortTooMany: 'That’s a lot of steps to watch. Use {max} numbers or fewer for this sort.',
+  'trace.counters': 'Comparisons {comparisons} · Swaps {swaps}',
+  'trace.countersWrites': 'Comparisons {comparisons} · Writes {writes}',
+  'trace.temp': 'temp',
+  'bub.start': 'Bubble sort: compare neighbours, swap when the left one is bigger',
+  'bub.cmpSwap': '{a} > {b} → swap',
+  'bub.cmpKeep': '{a} ≤ {b} → keep',
+  'bub.swapped': 'Swapped {a} and {b}',
+  'bub.pass': 'Pass {pass} done: {value} has bubbled into place',
+  'bub.early': 'No swaps in pass {pass}, so it’s already sorted. Stop early.',
+  'sort.done': 'Bubble sort done: {list} · {comparisons} comparisons, {swaps} swaps · {big}',
+  'mer.start': 'Merge sort: split into halves, sort each half, merge them back',
+  'mer.split': 'Split into [{left}] and [{right}]',
+  'mer.merge': 'Merge [{left}] with [{right}]',
+  'mer.take': '{a} vs {b} → take {v}',
+  'mer.rest': 'Copy the rest: {v}',
+  'mer.copy': 'Copy back: [{list}]',
+  'sort.doneMerge': 'Merge sort done: {list} · {comparisons} comparisons · {big}',
+  'bub.cmpSwap.say': '{a} is bigger than {b}, so we swap them.',
+  'bub.cmpKeep.say': '{a} is not bigger than {b}, so they stay.',
+  'bub.pass.say': 'End of pass {pass}. {value} is now in its final place.',
+  'mer.take.say': 'Compare {a} and {b}. {v} is smaller, so it goes into the temp array.',
+
+  // Playback extras
+  skippedToEnd: 'Jumped to the end',
+  passesOn: 'Showing only the end of each pass',
+  passesOff: 'Showing every step',
+
   // Linked list
   askList: 'Which numbers should go in the linked list?',
   listTooLong: 'I can show up to 8 nodes',

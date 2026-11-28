@@ -74,6 +74,19 @@ function applyControl(intent: Intent): void {
       s.replay();
       say({ key: 'replaying' }, intent);
       return;
+    case 'end':
+      if (!hasSteps) return say({ key: 'noSteps' }, intent);
+      s.toEnd();
+      say({ key: 'skippedToEnd' }, intent);
+      return;
+    case 'passes':
+      s.setPassesOnly(true);
+      say({ key: 'passesOn' }, intent);
+      return;
+    case 'detail':
+      s.setPassesOnly(false);
+      say({ key: 'passesOff' }, intent);
+      return;
   }
 }
 

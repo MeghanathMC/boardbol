@@ -26,6 +26,7 @@ function board(over: Partial<BoardState> = {}): BoardState {
 /** A stand-in array scene: needs values or a size, at most 16. */
 const fakeArray: SceneLogic<{ values?: number[]; count?: number }> = {
   id: 'array',
+  domain: 'cs',
   label: 'Array',
   schema: z.object({ values: z.array(z.number()).optional(), count: z.number().optional() }),
   validate: (p) =>
@@ -41,6 +42,7 @@ const fakeArray: SceneLogic<{ values?: number[]; count?: number }> = {
 
 const fakeBinary: SceneLogic<{ target?: number }> = {
   id: 'binary_search',
+  domain: 'cs',
   label: 'Binary search',
   schema: z.object({ target: z.number().optional() }),
   validate: (p, b) =>

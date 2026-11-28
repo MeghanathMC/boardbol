@@ -48,7 +48,7 @@ export interface BoardContext {
   waitingFor?: string[];
 }
 
-const ARRAY_SCENES = new Set(['array', 'binary_search', 'linear_search']);
+const ARRAY_SCENES = new Set(['array', 'binary_search', 'linear_search', 'sort']);
 
 export function buildBoardContext(board: BoardState): BoardContext {
   const ctx: BoardContext = {

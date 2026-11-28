@@ -12,6 +12,7 @@ import {
 
 export const linkedListScene: SceneDefinition<LlParams, LlStepData> = {
   id: 'linked_list',
+  domain: 'cs',
   label: 'Linked list',
   schema: linkedListSchema,
   validate: validateLinkedList,

@@ -4,6 +4,9 @@ import { STEP_MS, type Language, type Step } from '../core/types';
 import { useBoard } from '../store/board';
 import { deliver } from '../store/replies';
 
+/** Past this many steps the player shortens each step's hold. */
+const LONG_RUN = 40;
+
 export interface PlayerHooks {
   /** Called when a step is reached moving forward; T29 uses it to speak the step. */
   onStep?(step: Step, index: number): void;
@@ -33,6 +36,8 @@ export function usePlayer(hooks: PlayerHooks = {}): void {
     const step = steps[stepIndex];
     if (!step) return;
     let ms = (step.holdMs ?? STEP_MS) / speed;
+    // Long algorithms (bubble sort on 10 numbers) speed up so the class isn't kept waiting.
+    if (steps.length > LONG_RUN) ms *= Math.max(0.35, LONG_RUN / steps.length);
     // While narrating, stay long enough to finish the sentence (speech ignores speed).
     if (narrate) ms = Math.max(ms, speechMs(step, lang));
     const timer = window.setTimeout(() => useBoard.getState().next(), ms);

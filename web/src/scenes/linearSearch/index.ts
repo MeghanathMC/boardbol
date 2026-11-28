@@ -6,6 +6,7 @@ import { buildLinearSteps, type LsStepData } from './steps';
 
 export const linearSearchScene: SceneDefinition<SearchParams, LsStepData> = {
   id: 'linear_search',
+  domain: 'cs',
   label: 'Linear search',
   schema: searchSchema,
   requires: ['array'],

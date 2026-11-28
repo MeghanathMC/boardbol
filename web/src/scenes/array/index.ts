@@ -12,6 +12,7 @@ import {
 
 export const arrayScene: SceneDefinition<ArrayParams, ArrayStepData> = {
   id: 'array',
+  domain: 'cs',
   label: 'Array',
   schema: arraySchema,
   validate: validateArray,

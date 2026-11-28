@@ -44,7 +44,7 @@ export interface ArrayStepData {
 }
 
 /** Scenes that keep an array on the board, so edits and searches can use it. */
-const ARRAY_SCENES = new Set(['array', 'binary_search', 'linear_search']);
+const ARRAY_SCENES = new Set(['array', 'binary_search', 'linear_search', 'sort']);
 
 export function boardValues(board: BoardState): Cell[] | null {
   const v = board.params.values;

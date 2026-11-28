@@ -41,6 +41,8 @@ export interface UiState {
   demoRunning: boolean;
   /** The AI layer is working out what a sentence meant. */
   thinking: boolean;
+  /** Long sorts: play only the end of each pass. */
+  passesOnly: boolean;
   /** Whether the optional Claude fallback has a key on the server. */
   aiStatus: 'unknown' | 'ready' | 'key not set';
 }
@@ -79,6 +81,9 @@ export interface BoardActions {
   setAiStatus(status: UiState['aiStatus']): void;
   setDemoRunning(on: boolean): void;
   setThinking(on: boolean): void;
+  setPassesOnly(on: boolean): void;
+  /** Jump to the last step (the result). */
+  toEnd(): void;
 }
 
 export type BoardStore = BoardState & UiState & BoardActions;
@@ -126,6 +131,7 @@ export function initialBoardState(): BoardState & UiState {
     aiStatus: 'unknown',
     demoRunning: false,
     thinking: false,
+    passesOnly: false,
   };
 }
 
@@ -153,12 +159,27 @@ export const useBoard = create<BoardStore>()((set, get) => ({
   },
 
   next() {
-    const { stepIndex, steps } = get();
+    const { stepIndex, steps, passesOnly } = get();
     if (stepIndex >= steps.length - 1) {
       set({ playing: false });
       return;
     }
-    set({ stepIndex: stepIndex + 1, motion: 'forward' });
+    let target = stepIndex + 1;
+    // "Show only passes": skip detail steps (steps without a level are always shown).
+    if (passesOnly) {
+      while (target < steps.length - 1 && steps[target]?.level === 'detail') target++;
+    }
+    set({ stepIndex: target, motion: 'forward' });
+  },
+
+  toEnd() {
+    const { steps } = get();
+    if (steps.length === 0) return;
+    set({ stepIndex: steps.length - 1, playing: false, motion: 'forward' });
+  },
+
+  setPassesOnly(passesOnly) {
+    set({ passesOnly });
   },
 
   back() {

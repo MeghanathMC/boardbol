@@ -68,6 +68,17 @@ export const hi: Partial<Record<string, string>> = {
   'ls.found': '{target} mila, index {index} par, {checks} checks ke baad',
   'ls.notFound': '{target} array mein nahi hai',
 
+  // Sorting
+  'bub.start': 'Bubble sort: padosi numbers compare karo, left bada ho toh swap',
+  'bub.cmpSwap': '{a} > {b} → swap karo',
+  'bub.cmpKeep': '{a} ≤ {b} → waise hi rehne do',
+  'bub.pass': 'Pass {pass} poora: {value} apni jagah par',
+  'bub.early': 'Pass {pass} mein koi swap nahi, array sorted hai. Ruk jao.',
+  'mer.start': 'Merge sort: aadha-aadha baanto, dono sort karo, phir jodo',
+  'mer.take': '{a} vs {b} → {v} lo',
+  sortTooMany: 'Itne steps dekhna mushkil hai. Is sort ke liye {max} ya kam numbers lijiye.',
+  skippedToEnd: 'Seedha end par',
+
   // Linked list
   askList: 'Linked list mein kaun se numbers daalun?',
   listTooLong: 'Main 8 nodes tak dikha sakta hoon',

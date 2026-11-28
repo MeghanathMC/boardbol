@@ -11,6 +11,7 @@ import {
 
 export const rightTriangleScene: SceneDefinition<TriangleParams, TriangleStepData> = {
   id: 'right_triangle',
+  domain: 'maths',
   label: 'Right triangle',
   schema: triangleSchema,
   validate: (p) => validateTriangle(p),

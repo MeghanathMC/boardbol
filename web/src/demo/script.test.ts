@@ -5,6 +5,7 @@
 import { resetBoard, useBoard } from '../store/board';
 import { pipeline } from '../store/pipeline';
 import { configureReplies } from '../store/replies';
+import { getScene } from '../scenes/registry';
 import { DEMO_SCRIPT } from './script';
 
 configureReplies({ tts: null, chime: () => {} });
@@ -26,28 +27,29 @@ describe('demo script', () => {
     expect(outcomes).toEqual([
       'applied', // array 5..14
       'applied', // "minary" search, fixed to binary
-      'applied', // search for 3 (not found)
-      'ignored', // talk without "Board"
-      'applied', // change 14 to 40
-      'applied', // linear search for 8
-      'applied', // unsorted array
-      'rejected:notSorted', // binary search refused
-      'applied', // sort it
-      'applied', // binary search for 7
-      'applied', // Hinglish search
+      'ignored', // talk that isn't a command
+      'applied', // bubble sort
+      'applied', // merge sort
       'applied', // linked list
       'applied', // insert 5 after 3
+      'applied', // Dijkstra A -> F
       'applied', // right triangle
+      'applied', // projectile
+      'applied', // sodium
+      'applied', // chlorine (Hinglish)
     ]);
-    expect(useBoard.getState().scene).toBe('right_triangle');
+    expect(useBoard.getState().scene).toBe('atom');
+    expect(useBoard.getState().params).toMatchObject({ element: 'Chlorine' });
   });
 
-  it('the Hinglish line switches captions to Hinglish', async () => {
+  it('visits every domain', async () => {
     resetBoard();
-    await pipeline.handleUtterance([{ transcript: 'Board, array 1, 3, 5', confidence: 1 }], { source: 'demo' });
-    await pipeline.handleUtterance([{ transcript: 'Board, 3 ko search karo', confidence: 1 }], {
-      source: 'demo',
-    });
-    expect(useBoard.getState().lastLanguage).not.toBe('en');
+    const domains = new Set<string>();
+    for (const line of DEMO_SCRIPT) {
+      await pipeline.handleUtterance([{ transcript: line.transcript, confidence: 1 }], { source: 'demo' });
+      const scene = useBoard.getState().scene;
+      if (scene) domains.add(getScene(scene)?.domain ?? '');
+    }
+    expect([...domains].sort()).toEqual(['chemistry', 'cs', 'maths', 'physics']);
   });
 });

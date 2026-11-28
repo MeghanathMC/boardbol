@@ -1,11 +1,12 @@
 # BoardBol
 
-Speak a DSA or maths concept and watch it animate on a whiteboard-style canvas. No typing, and no API keys needed.
+Say a concept out loud and watch it animate on a whiteboard-style canvas, in computer science, maths, physics or chemistry. No typing, and no API keys needed.
 
-> "Make an array of 10 elements, 5 to 14"
-> "Binary search for 12"
+> "Shortest path from A to F"
+> "Throw a ball at 45 degrees at 20 metres per second"
+> "Show the structure of sodium"
 
-BoardBol draws the way a teacher draws on a board: one long box, split into cells, numbers written in one at a time, indexes underneath. Then the search runs step by step, with low, mid and high pointers, the half that's ruled out greyed, and a caption for every comparison.
+BoardBol draws the way a teacher draws on a board, step by step, with a caption for every move: boxes filled one number at a time, comparisons and swaps in a sort, distances updating across a graph, a ball tracing its parabola, electrons filling their shells.
 
 ## Run it
 
@@ -28,7 +29,7 @@ No `.env` file and no keys are needed. For natural speech, copy `.env.example` t
 
 ### Without a microphone
 
-Press **Demo** (the ▶ circle in the bottom toolbar). It plays the full flow with the mic off: array, binary search found and not found, an edit, linear search, the unsorted-array warning, a Hinglish command, a linked-list insert and Pythagoras. Every line goes through the same pipeline that live voice uses. Press Demo again, or the mic, to stop.
+Press **Demo** (the ▶ circle in the bottom toolbar). It plays one stop per domain with the mic off: an array and binary search, bubble sort and merge sort, a linked-list insert, Dijkstra's shortest path, Pythagoras, projectile motion, and sodium and chlorine atoms (the last in Hinglish). Every line goes through the same pipeline that live voice uses. Press Demo again, or the mic, to stop.
 
 ### If voice doesn't work
 
@@ -47,21 +48,45 @@ Partial requests work: "only make an array of 10 elements" draws 10 empty boxes,
 
 To require the wake word again (the PRD's original design), set `WAKE_WORD_REQUIRED = true` in `web/src/core/config.ts`.
 
+### Computer science
+
 | Say | What happens |
 | --- | --- |
 | make an array of 10 elements, 5 to 14 | Draws 10 boxes with indexes |
-| binary search for 12 | Animates low, mid and high step by step |
-| now search for 3 | Searches again; shows "low crossed high" when it isn't there |
-| linear search for 8 | Checks box by box from index 0 |
-| sort it | Sorts the current array (binary search on an unsorted array asks you to sort first) |
-| change 14 to 40 / add 20 at the end / make the middle box red | Edits the array |
+| binary search for 12 · linear search for 8 | Animates the search step by step (low, mid, high; or a pointer box by box) |
+| bubble sort it · sort using merge sort · merge sort 8 3 5 1 9 2 | Animated sorts: compares, swaps or merges through a temp row, with counters and the complexity |
+| change 14 to 40 / add 20 at the end / remove 7 / make the middle box red / sort it | Edits the array |
 | linked list 3, 7, 9 · insert 5 after 3 | Draws a list, then the insert in the algorithm's order |
+| show a graph · BFS from A · shortest path from A to F | A weighted graph; BFS with its queue; Dijkstra with a distance table and the shortest path lit up |
+
+### Maths
+
+| Say | What happens |
+| --- | --- |
 | right triangle with sides 3 and 4, show squares | Pythagoras with countable area squares |
+
+### Physics
+
+| Say | What happens |
+| --- | --- |
+| throw a ball at 45 degrees at 20 metres per second | Projectile motion to scale: velocity split, the flight, max height, range and time of flight with formulas |
+
+### Chemistry
+
+| Say | What happens |
+| --- | --- |
+| show the structure of sodium · Bohr model of carbon · atomic number 17 | Bohr model (elements 1–20): nucleus, shells filling 2, 8, 8, 2, valence electrons and valency |
+
+### Playback
+
+| Say | What happens |
+| --- | --- |
 | slower / faster / pause / play / next step / go back / replay | Playback (0.5x, 1x, 2x) |
+| skip to the end · show only passes · step by step | For long algorithms |
 | explain while you run | Speaks each step aloud |
 | undo / redo / clear | History |
 
-Hinglish works too, with Hinglish captions: "das elements ka array banao, 1 se 10", "12 ko search karo".
+Hinglish works too, with Hinglish captions: "das elements ka array banao, 1 se 10", "12 ko search karo", "a se f tak shortest path", "60 degree par ball phenko", "chlorine ka atomic structure".
 
 If you start with "Board" but say only part of a command ("Board, make an array"), BoardBol asks the missing question aloud and your next sentence answers it.
 
@@ -95,7 +120,8 @@ mic → speech recognition (browser)
 
 - **One pipeline.** Live voice, demo mode and tests all call `handleUtterance()` in `web/src/core/pipeline.ts`.
 - **Pure core.** `web/src/core/` has no React and no browser APIs, and is unit-tested.
-- **Scenes are plugins.** Each folder in `web/src/scenes/` exports its rules, checks, steps, renderer and cheat-sheet examples. Adding a scene is one folder plus one line in `scenes/registry.ts`.
+- **Scenes are plugins.** Each folder in `web/src/scenes/` exports its domain, rules, checks, steps, renderer and cheat-sheet examples. Adding a scene is one folder plus one line in `scenes/registry.ts`.
+- **Algorithms as traces.** Array algorithms drive a recorder (`web/src/core/trace/array.ts`: compare, swap, write, marks, pointers) that turns each moment into a frame; one renderer animates any trace.
 - **Steps, not frames.** A scene returns a list of steps; the player only moves through them, so play, pause, back, replay and undo work for every scene.
 - **Words in a catalogue.** Captions and spoken replies live in `web/src/core/messages/` (English and Hinglish).
 

@@ -1,6 +1,6 @@
 # BoardBol — Scene Choreography
 
-How each scene is drawn, stroke by stroke, the way a teacher draws on a board. M3 (T20–T27) builds to this spec.
+How each scene is drawn, stroke by stroke, the way a teacher draws on a board. Scenes are grouped by domain: computer science (array, searches, sorting, linked list, graph), maths (right triangle), physics (projectile), chemistry (atom).
 
 ## Two kinds of motion
 
@@ -97,3 +97,52 @@ If the hypotenuse is not a whole number (for example 2 and 3), the last square s
 2. **Linked-list insert connects the new node before re-pointing**, as above.
 3. **Steps last 1.5 s at 1x**, as in the PRD; the build and the comparison text fit inside that, with about 0.5 s to read. If that feels rushed in testing, raise it to 2 s; it is one constant.
 4. **Number check before drawing:** the caption shows the parsed values ("5, 6, … 14") while the outline is drawn, instead of a separate 2-second preview. That still catches "14 heard as 40" without slowing every command.
+
+## Sorting (computer science)
+
+`"bubble sort it"`, `"merge sort 8 3 5 1 9 2"` → **one frame per comparison**, recorded by `ArrayRecorder` (`web/src/core/trace/array.ts`). Numbers keep their identity, so a swap glides them past each other (a small arc), and a written value drops in.
+
+| Algorithm | Frames |
+| --- | --- |
+| Bubble sort | Intro → for each neighbour pair: compare (both cells blue, `j` and `j+1` arrows, "5 > 2 → swap" or "≤ → keep") → swap (if needed) → end of pass: the last unsorted cell turns green ("pass" frame). Stops early when a pass makes no swaps |
+| Merge sort | Intro → split (an accent band over the subarray, blue/orange bands over the halves) → after both halves: merge, with `i` and `j` arrows and a **temp row** under the array, each comparison dropping the smaller value into it → copy back ("pass" frame). Stable (`<=`) |
+| Both | A counters line (comparisons and swaps, or writes for merge), a final frame with everything green, plus the complexity in the reply (O(n²), O(n log n)) |
+
+Runs over 40 frames speed up automatically. "Skip to the end", "show only passes" and "step by step" control long runs. The sorted array stays on the board, so a binary search can follow.
+
+## Graph (computer science)
+
+The sample graph: A–F, weights chosen so the shortest path A→C→B→D→E→F (13) is not the fewest-hops route A→B→D→F (15).
+
+| Step | What happens |
+| --- | --- |
+| Draw | Nodes pop in one by one, then each edge draws with its weight pill |
+| BFS | A queue panel on the right. Dequeue (node yellow), each new neighbour joins the queue (edge accent, node pale yellow), done nodes turn green; "Visited: A → B → …" |
+| Dijkstra | A distance table (node, distance, from) with ∞ at the start, and distances above the nodes. Pick the closest unvisited node, relax each edge (the edge flashes; the row highlights with "4 → 3" when it improves, or "not shorter, keep" when not), mark the node done. Finish: the path's nodes and edges glow green, "A → C → B → D → E → F, distance 13" |
+
+## Projectile motion (physics)
+
+`"throw a ball at 45 degrees at 20 metres per second"` → **5 steps**, drawn to one scale on both axes so the parabola has its true shape.
+
+| Step | What happens |
+| --- | --- |
+| 1. Launch | Axes with metre ticks, the launch arrow "u = 20 m/s", the angle arc "θ = 45°" |
+| 2. Split | Dashed uₓ (orange) and u_y (purple) arrows with their values; the formula in the step panel |
+| 3. Flight | The ball flies the parabola while the path draws behind it |
+| 4. Max height | A dashed line from the peak to the ground, "H = 10.2 m" |
+| 5. Range | A green bracket along the ground, "R = 40.8 m, T = 2.89 s" |
+
+Missing inputs default to 20 m/s or 45°, and the first caption says so.
+
+## Atomic structure (chemistry)
+
+`"show the structure of sodium"` → nucleus, shells, one fill step per shell, summary.
+
+| Step | What happens |
+| --- | --- |
+| 1. Nucleus | An orange nucleus with "11 p / 12 n"; the element card (number, mass, symbol, name) on the right |
+| 2. Shells | Dashed rings K, L, M, N grow out from the nucleus |
+| 3. Fill | One step per shell: electrons appear one at a time; filled shells turn slowly |
+| 4. Summary | The card shows "Shells: 2, 8, 1"; "valence electrons 1, valency 1" |
+
+Elements 1–20 only (2, 8, 8, 2 rule). Noble gases show valency 0.

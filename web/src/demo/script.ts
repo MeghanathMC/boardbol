@@ -1,8 +1,9 @@
 /**
  * Demo mode script (T33). Each line is fed through the same handleUtterance()
  * that live voice uses, so the demo can only show what voice really does.
- * Follows the PRD's demo-video order: core flow, controls and edits,
- * the safety checks, Hinglish, then the other scenes.
+ * One stop per domain, in the order of the demo video:
+ * computer science (arrays, search, sorting, linked list, graphs), maths,
+ * physics, chemistry.
  */
 export interface DemoLine {
   /** What the teacher "says". */
@@ -12,30 +13,32 @@ export interface DemoLine {
 }
 
 export const DEMO_SCRIPT: DemoLine[] = [
-  // Core flow
+  // Computer science: arrays and searching
   { transcript: 'make an array of 10 elements, 5 to 14' },
   // "minary" shows the vocabulary fix: the caption underlines "binary".
-  { transcript: 'minary search for 12' },
-  { transcript: 'now search for 3', pauseAfter: 1600 },
+  { transcript: 'minary search for 12', pauseAfter: 1600 },
 
   // Normal teaching talk that isn't a command changes nothing.
-  { transcript: 'So you see, every step throws away half of the boxes', pauseAfter: 1800 },
+  { transcript: 'So you see, every step throws away half of the boxes', pauseAfter: 1600 },
 
-  // Controls and edits
-  { transcript: 'change 14 to 40' },
-  { transcript: 'linear search for 8' },
+  // Sorting: two algorithms
+  { transcript: 'bubble sort 7 3 9 1 5', pauseAfter: 1600 },
+  { transcript: 'merge sort 8 3 5 1 9 2', pauseAfter: 1600 },
 
-  // Teaching mistake: binary search on an unsorted array is refused, not silently fixed.
-  { transcript: 'array 9, 3, 7, 1, 5' },
-  { transcript: 'binary search for 7', pauseAfter: 2200 },
-  { transcript: 'sort it' },
-  { transcript: 'binary search for 7' },
-
-  // Hinglish
-  { transcript: '3 ko search karo', pauseAfter: 1600 },
-
-  // Other scenes
+  // Linked list
   { transcript: 'linked list 3, 7, 9' },
   { transcript: 'insert 5 after 3' },
-  { transcript: 'right triangle with sides 3 and 4, show squares', pauseAfter: 2500 },
+
+  // Graphs: Dijkstra's shortest path on the sample graph
+  { transcript: 'shortest path from A to F', pauseAfter: 2200 },
+
+  // Maths
+  { transcript: 'right triangle with sides 3 and 4, show squares', pauseAfter: 2000 },
+
+  // Physics
+  { transcript: 'throw a ball at 45 degrees at 20 metres per second', pauseAfter: 2000 },
+
+  // Chemistry, ending in Hinglish
+  { transcript: 'show the structure of sodium', pauseAfter: 1600 },
+  { transcript: 'chlorine ka atomic structure', pauseAfter: 2500 },
 ];

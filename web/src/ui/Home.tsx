@@ -200,7 +200,9 @@ export function Home({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) {
         <section className="hero">
           <div className="hero-copy">
             <p className="hero-eyebrow">{t('home.eyebrow')}</p>
-            <h1 className="hero-title">{t('home.title')}</h1>
+            <h1 className="hero-title">
+              {t('home.title')} <em>{t('home.titleEm')}</em>
+            </h1>
             <p className="hero-sub">{t('home.sub')}</p>
             <div className="hero-actions">
               <button type="button" className="btn btn-primary" onClick={() => create()}>

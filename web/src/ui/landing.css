@@ -176,8 +176,8 @@
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
-  gap: 56px;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  gap: 48px;
   align-items: center;
 }
 
@@ -220,7 +220,7 @@
 
 .l-hero h1 {
   margin: 0;
-  font-size: clamp(38px, 4.8vw, 58px);
+  font-size: clamp(38px, 4.6vw, 56px);
   line-height: 1.02;
   letter-spacing: -0.035em;
   font-weight: 800;
@@ -1097,3 +1097,15 @@
 #pricing .plans-note {
   text-align: center;
 }
+
+/* Serif italic accent words sit optically a little smaller than the sans; nudge them up. */
+.landing h1 em,
+.landing h2 em,
+.home h1 em {
+  font-size: 1.06em;
+}
+
+.l-grad {
+  padding-right: 0.06em;
+}
+

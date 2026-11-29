@@ -3,6 +3,11 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { loadThemeChoice } from './theme/useTheme';
 import { useBoard } from './store/board';
+// Fonts are bundled with the app, so they also work offline and on school networks.
+import '@fontsource-variable/plus-jakarta-sans';
+import '@fontsource-variable/dm-sans/opsz.css';
+import '@fontsource/dm-serif-display/400.css';
+import '@fontsource/dm-serif-display/400-italic.css';
 import './theme/tokens.css';
 import './ui/ui.css';
 import './ui/home.css';

@@ -11,8 +11,6 @@ import { BoardThumb } from './BoardThumb';
 import { LogoMark, MicIcon, MoonIcon, SunIcon } from './icons';
 import { previewOf, type Preview } from './preview';
 
-const GITHUB = 'https://github.com/MeghanathMC/boardbol';
-
 /** Each line is something BoardBol really understands, with the built-in rules alone. */
 const LIVE = [
   { said: '1 se 5 tak ka sum for loop se dikhao', lang: 'Hinglish', topic: 'For loop, in memory' },
@@ -203,9 +201,7 @@ function Pricing({ onStart }: { onStart(): void }) {
           </ul>
         </article>
       </div>
-      <p className="plans-note">
-        Schools and coaching institutes: one plan for every teacher, with training. <a href={`${GITHUB}/issues`} target="_blank" rel="noreferrer">Talk to us</a>
-      </p>
+      <p className="plans-note">Schools and coaching institutes: one plan for every teacher, with training, coming soon.</p>
     </>
   );
 }
@@ -248,7 +244,7 @@ export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) 
             <button type="button" onClick={() => go('how')}>How it works</button>
             <button type="button" onClick={() => go('languages')}>Languages</button>
             <button type="button" onClick={() => go('pricing')}>Pricing</button>
-            <button type="button" onClick={() => go('open')}>Open source</button>
+            <button type="button" onClick={() => go('faq')}>FAQ</button>
           </nav>
           <div className="l-nav-actions">
             <button type="button" className="icon-button" aria-label={resolvedTheme === 'light' ? 'Dark theme' : 'Light theme'} onClick={() => setTheme(resolvedTheme === 'light' ? 'dark' : 'light')}>
@@ -275,7 +271,7 @@ export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) 
             <h1>
               Teach in your language.
               <br />
-              <span className="l-grad">Watch it come alive.</span>
+              Watch it <em className="l-grad">come alive.</em>
             </h1>
             <p className="l-lead">Speak the concept in English or Hinglish. BoardBol draws it on the board as you teach: loops, recursion, graphs, projectiles and atoms, step by step.</p>
             <div className="l-cta">
@@ -296,7 +292,7 @@ export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) 
         </div>
       </section>
 
-      <Section id="problem" eyebrow="The problem" title="Chalk can’t move. Concepts do." sub="The moment a student asks “but how does it work?”, the answer is something moving: a loop changing a value, a call waiting on the stack, a ball in flight.">
+      <Section id="problem" eyebrow="The problem" title={<>Chalk can’t move. <em>Concepts do.</em></>} sub="The moment a student asks “but how does it work?”, the answer is something moving: a loop changing a value, a call waiting on the stack, a ball in flight.">
         <div className="l-cards3">
           <article className="l-card">
             <span className="l-num">01</span>
@@ -316,7 +312,7 @@ export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) 
         </div>
       </Section>
 
-      <Section id="how" eyebrow="How it works" title="Say it. The board keeps up." tone="soft">
+      <Section id="how" eyebrow="How it works" title={<>Say it. <em>The board keeps up.</em></>} tone="soft">
         <ol className="l-steps">
           <li>
             <span className="l-step-n">1</span>
@@ -339,7 +335,7 @@ export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) 
         </ol>
       </Section>
 
-      <Section id="languages" eyebrow="Made for India" title="It speaks the way India teaches." sub="Switch between English and Hindi in the same sentence. BoardBol understands both, and every one of these lines works today." tone="dark">
+      <Section id="languages" eyebrow="Made for India" title={<>It speaks the way <em>India teaches.</em></>} sub="Switch between English and Hindi in the same sentence. BoardBol understands both, and every one of these lines works today." tone="dark">
         <div className="l-phrases">
           {PHRASES.map((p) => (
             <div key={p.said} className="l-phrase">
@@ -359,7 +355,7 @@ export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) 
         </div>
       </Section>
 
-      <Section id="subjects" eyebrow="Four subjects" title="One board for the whole timetable.">
+      <Section id="subjects" eyebrow="Four subjects" title={<>One board for the <em>whole timetable.</em></>}>
         <div className="l-subjects">
           {SUBJECTS.map((s) => (
             <SubjectCard key={s.domain} s={s} />
@@ -371,7 +367,7 @@ export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) 
         <div className="l-wrap l-feature-grid">
           <div>
             <p className="l-eyebrow">See inside the computer</p>
-            <h2 className="l-title">Code, running in memory.</h2>
+            <h2 className="l-title">Code, <em>running in memory.</em></h2>
             <p className="l-sub">Type, paste or say a program. BoardBol runs it line by line and shows what the computer does: each variable in memory, every loop check, the call stack growing and unwinding.</p>
             <ul className="l-ticks">
               <li>C, Java and Python, switch with one word</li>
@@ -387,7 +383,7 @@ export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) 
         </div>
       </section>
 
-      <Section id="classroom" eyebrow="Built for real classrooms" title="Ready for the projector." tone="soft">
+      <Section id="classroom" eyebrow="Built for real classrooms" title={<>Ready for <em>the projector.</em></>} tone="soft">
         <div className="l-cards4">
           <article className="l-mini">
             <h3>Captions on every step</h3>
@@ -408,20 +404,11 @@ export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) 
         </div>
       </Section>
 
-      <Section id="pricing" eyebrow="Pricing" title="Free for every teacher." sub="Start now with no account. Pro adds unlimited free-form speech and sharing when it launches.">
+      <Section id="pricing" eyebrow="Pricing" title={<>Free for <em>every teacher.</em></>} sub="Start now with no account. Pro adds unlimited free-form speech and sharing when it launches.">
         <Pricing onStart={start} />
       </Section>
 
-      <Section id="open" title="Built in the open." sub="Every line of BoardBol is public on GitHub: the board, the scenes, and the interpreter that runs code in memory. Schools can check it, run it on their own computers, and add their own subjects." tone="dark">
-        <div className="l-open">
-          <a className="l-btn l-btn-light" href={GITHUB} target="_blank" rel="noreferrer">
-            View on GitHub
-          </a>
-          <span>Runs with Docker in one command. Works with open models on your own computer.</span>
-        </div>
-      </Section>
-
-      <Section id="faq" title="Questions">
+      <Section id="faq" title={<>Questions, <em>answered.</em></>}>
         <div className="l-faq">
           {FAQ.map((f) => (
             <details key={f.q}>
@@ -434,7 +421,7 @@ export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) 
 
       <section className="l-final">
         <div className="l-wrap">
-          <h2>Your next “but how?” deserves a better answer.</h2>
+          <h2>Your next “but how?” deserves <em>a better answer.</em></h2>
           <button type="button" className="l-btn l-btn-light" onClick={start}>
             Start teaching, free
           </button>
@@ -447,9 +434,7 @@ export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) 
             <LogoMark size={20} /> BoardBol
           </span>
           <span>Voice-first teaching board · Made in India</span>
-          <a href={GITHUB} target="_blank" rel="noreferrer">
-            GitHub
-          </a>
+          <span>© 2026 BoardBol</span>
         </div>
       </footer>
     </div>

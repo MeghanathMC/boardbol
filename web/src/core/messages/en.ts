@@ -7,7 +7,8 @@ export const en = {
   // App chrome
   appName: 'BoardBol',
   'home.eyebrow': 'A voice-first teaching board',
-  'home.title': 'Say it. See it. Understand it.',
+  'home.title': 'Say it. See it.',
+  'home.titleEm': 'Understand it.',
   'home.sub': 'Speak a concept out loud and BoardBol draws it step by step: a loop changing memory, recursion filling the call stack, a ball’s parabola, electrons filling shells. Made for the moment a student asks “but how?”',
   'home.new': 'New project',
   'home.newSub': 'An empty board, ready to listen',

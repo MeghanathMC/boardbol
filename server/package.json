@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc -p tsconfig.json",
-    "start": "node dist/index.js"
+    "start": "node dist/index.js",
+    "test": "vitest run"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "1.8.0",
@@ -16,6 +17,7 @@
   "devDependencies": {
     "@types/express": "5.0.0",
     "@types/node": "20.17.6",
-    "tsx": "4.19.2"
+    "tsx": "4.19.2",
+    "vitest": "2.1.5"
   }
 }

@@ -14,6 +14,7 @@ function harness(answers: (Partial<BoardUnderstanding> | null)[] = []) {
   const calls: UnderstandRequest[] = [];
   const understander: Understander = {
     isEnabled: () => answers.length > 0,
+    mode: () => 'first',
     understand: async (req) => {
       calls.push(req);
       const a = answers.shift();

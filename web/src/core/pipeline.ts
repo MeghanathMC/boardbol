@@ -24,6 +24,7 @@ import {
   buildBoardContext,
   describeIntent,
   HISTORY_TURNS,
+  looksLikeRequest,
   type Turn,
   type Understander,
 } from './understand';
@@ -170,11 +171,23 @@ export function createPipeline(deps: PipelineDeps) {
     const source = opts.source ?? 'rules';
     const result = parse(alternatives, deps.rules, { source });
 
-    // Exact playback words act instantly; everything else asks the AI first.
-    const local = result.kind === 'intent' && LOCAL_ACTIONS.has(result.intent.action);
-    if (!local && source !== 'demo') {
-      const viaAI = await tryUnderstand(alternatives);
-      if (viaAI) return viaAI;
+    const aiOn = source !== 'demo' && !!deps.understander?.isEnabled();
+    const fallbackMode = aiOn && deps.understander?.mode() === 'fallback';
+
+    if (aiOn && !fallbackMode) {
+      // Model first (Claude): exact playback words act instantly; everything else asks the AI.
+      const local = result.kind === 'intent' && LOCAL_ACTIONS.has(result.intent.action);
+      if (!local) {
+        const viaAI = await tryUnderstand(alternatives);
+        if (viaAI) return viaAI;
+      }
+    } else if (fallbackMode && (result.kind === 'unknown' || result.kind === 'ignored')) {
+      // Rules first (local models): ask the model only about request-like sentences the rules missed.
+      const said = stripWake(alternatives[0]?.transcript ?? '') ?? alternatives[0]?.transcript ?? '';
+      if (result.kind === 'unknown' || looksLikeRequest(said)) {
+        const viaAI = await tryUnderstand(alternatives);
+        if (viaAI) return viaAI;
+      }
     }
 
     const said = alternatives[0]?.transcript ?? '';

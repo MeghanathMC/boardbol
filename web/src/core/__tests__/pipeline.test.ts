@@ -89,6 +89,7 @@ function fakeAI(...answers: (Partial<BoardUnderstanding> | null)[]) {
   const calls: UnderstandRequest[] = [];
   const understander: Understander = {
     isEnabled: () => true,
+    mode: () => 'first',
     understand: async (req) => {
       calls.push(req);
       const a = answers.shift();
@@ -279,6 +280,32 @@ describe('pipeline', () => {
     const t = setup(board(), ai.understander);
     expect((await t.say('make an array of 3 elements, 1 to 3')).kind).toBe('applied');
     expect(t.applied[0]).toMatchObject({ source: 'rules', params: { values: [1, 2, 3] } });
+  });
+
+  it('rules-first mode (local model): a phrase the rules know never waits on the model', async () => {
+    const ai = fakeAI();
+    ai.understander.mode = () => 'fallback';
+    const t = setup(board(), ai.understander);
+    expect((await t.say('make an array of 3 elements, 1 to 3')).kind).toBe('applied');
+    expect(ai.calls).toEqual([]);
+    expect(t.applied[0]).toMatchObject({ source: 'rules' });
+  });
+
+  it('rules-first mode: a request the rules miss goes to the model', async () => {
+    const ai = fakeAI({ actions: [aiIntent({ params: { count: 10 } })] });
+    ai.understander.mode = () => 'fallback';
+    const t = setup(board(), ai.understander);
+    expect((await t.say('could you put up ten empty boxes for me')).kind).toBe('applied');
+    expect(ai.calls).toHaveLength(1);
+    expect(t.applied[0]).toMatchObject({ source: 'llm', params: { count: 10 } });
+  });
+
+  it('rules-first mode: plain teaching talk is not sent to the slow model', async () => {
+    const ai = fakeAI();
+    ai.understander.mode = () => 'fallback';
+    const t = setup(board(), ai.understander);
+    await t.say('okay everyone settle down and open your notebooks');
+    expect(ai.calls).toEqual([]);
   });
 
   it('a disabled AI (no key) is never called', async () => {

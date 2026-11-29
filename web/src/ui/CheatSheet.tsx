@@ -27,7 +27,7 @@ const DOMAINS = DOMAIN_ORDER.map((domain) => ({
 export function CheatSheet() {
   const open = useBoard((s) => s.cheatSheetOpen);
   const toggle = useBoard((s) => s.toggleCheatSheet);
-  const aiStatus = useBoard((s) => s.aiStatus);
+  const ai = useBoard((s) => s.ai);
 
   useEffect(() => {
     if (!open) return;
@@ -74,9 +74,13 @@ export function CheatSheet() {
         </section>
         <p className="cheat-hinglish">{t('cheat.hinglish')}</p>
       </div>
-      {aiStatus !== 'unknown' && (
-        <p className={`ai-badge ${aiStatus === 'ready' ? 'is-on' : ''}`}>
-          {t(aiStatus === 'ready' ? 'ai.ready' : 'ai.keyNotSet')}
+      {ai.status !== 'unknown' && (
+        <p className={`ai-badge ${ai.status === 'ready' ? 'is-on' : ''}`}>
+          {ai.status === 'ready'
+            ? t(ai.provider === 'ollama' ? 'ai.readyLocal' : 'ai.ready', { model: ai.model ?? '' })
+            : ai.status === 'unavailable'
+              ? t('ai.unavailable', { detail: ai.detail ?? '' })
+              : t('ai.keyNotSet')}
         </p>
       )}
     </div>

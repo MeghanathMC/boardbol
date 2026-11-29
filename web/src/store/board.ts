@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { NO_AI, type AiInfo } from '../providers/llm/understandClient';
 import {
   HISTORY_LIMIT,
   type BoardState,
@@ -43,8 +44,8 @@ export interface UiState {
   thinking: boolean;
   /** Long sorts: play only the end of each pass. */
   passesOnly: boolean;
-  /** Whether the optional Claude fallback has a key on the server. */
-  aiStatus: 'unknown' | 'ready' | 'key not set';
+  /** Which model (if any) understands free speech, as the server reports it. */
+  ai: AiInfo;
 }
 
 export interface BoardActions {
@@ -78,7 +79,7 @@ export interface BoardActions {
   setLastLanguage(lang: Language): void;
   noteIntent(intent: Intent): void;
   toggleCheatSheet(open?: boolean): void;
-  setAiStatus(status: UiState['aiStatus']): void;
+  setAi(ai: AiInfo): void;
   setDemoRunning(on: boolean): void;
   setThinking(on: boolean): void;
   setPassesOnly(on: boolean): void;
@@ -128,7 +129,7 @@ export function initialBoardState(): BoardState & UiState {
     title: '',
     lastLanguage: 'en',
     cheatSheetOpen: false,
-    aiStatus: 'unknown',
+    ai: NO_AI,
     demoRunning: false,
     thinking: false,
     passesOnly: false,
@@ -335,8 +336,8 @@ export const useBoard = create<BoardStore>()((set, get) => ({
     set((s) => ({ cheatSheetOpen: open ?? !s.cheatSheetOpen }));
   },
 
-  setAiStatus(aiStatus) {
-    set({ aiStatus });
+  setAi(ai) {
+    set({ ai });
   },
 
   setDemoRunning(demoRunning) {

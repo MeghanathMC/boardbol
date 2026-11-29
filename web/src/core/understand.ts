@@ -28,8 +28,14 @@ export interface BoardUnderstanding {
 }
 
 export interface Understander {
-  /** True when the server has a key, so the AI layer is worth calling. */
+  /** True when the server has a model ready, so the AI layer is worth calling. */
   isEnabled(): boolean;
+  /**
+   * 'first': every sentence goes to the model (Claude: fast).
+   * 'fallback': rules answer first; the model is asked only when they can't
+   * (local Ollama models: slower).
+   */
+  mode(): 'first' | 'fallback';
   /** null on any failure: the pipeline then falls back to the rule parser. */
   understand(req: UnderstandRequest): Promise<BoardUnderstanding | null>;
 }
@@ -97,3 +103,14 @@ export function describeIntent(i: Intent): string {
 }
 
 export const HISTORY_TURNS = 6;
+
+/**
+ * Does a sentence look like a request to the board? Used in 'fallback' mode,
+ * so a slow local model isn't asked about every sentence of teaching talk.
+ */
+const REQUEST_WORDS =
+  /\b(?:make|create|draw|show|build|give|put|add|fill|insert|remove|delete|change|replace|colour|color|sort|search|find|look|run|try|start|throw|launch|kick|plot|explain|visuali[sz]e|demonstrate|again|redo|undo|array|list|node|graph|path|route|bfs|dfs|dijkstra|triangle|ball|projectile|atom|element|electron|structure|numbers?|banao|dikhao|dhoond\w*|karo|daalo)\b/;
+
+export function looksLikeRequest(text: string): boolean {
+  return REQUEST_WORDS.test(text.toLowerCase());
+}

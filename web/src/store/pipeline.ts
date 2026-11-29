@@ -154,7 +154,7 @@ export const pipeline = createPipeline({
   },
   setPending: (p) => useBoard.getState().setPending(p),
   // Claude-first understanding whenever the server has a key; rules otherwise.
-  understander: new ServerUnderstander(() => useBoard.getState().aiStatus === 'ready'),
+  understander: new ServerUnderstander(() => useBoard.getState().ai),
   waitForIdle,
   onThinking: (on) => useBoard.getState().setThinking(on),
 });

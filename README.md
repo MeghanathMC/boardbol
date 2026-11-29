@@ -20,12 +20,47 @@ docker compose up --build
 
 Open **http://localhost:3000** in **Chrome or Edge**, allow the microphone, then press the mic button (or the spacebar) and say a command.
 
-No `.env` file and no keys are needed. For natural speech, copy `.env.example` to `.env` and add a key:
+No `.env` file and no keys are needed. For natural speech, copy `.env.example` to `.env` and either add a Claude key or point BoardBol at an open model running on your computer ([Ollama](#run-with-open-source-models-ollama)):
 
 | Variable | What it turns on | Without it |
 | --- | --- | --- |
 | `ANTHROPIC_API_KEY` | **Natural speech.** Claude Haiku 5.5 reads each sentence with what's on the board and the last few turns, so teachers can talk freely: "only make an array of 10 elements", then "add some numbers", then "find the biggest one". It also tells teaching talk apart from requests | Built-in rule parser: the phrasings in the cheat sheet, with partial requests and "add some numbers" still working |
+| `OLLAMA_MODEL` | **Natural speech with an open model**, on your own computer, with no key and nothing sent to the cloud. See below | Same as above |
 | `SARVAM_API_KEY` | Reserved for Sarvam Saaras v4 speech recognition (planned, not used yet) | Chrome's built-in speech recognition, which is what BoardBol uses today |
+
+### Run with open-source models (Ollama)
+
+BoardBol can understand free speech with any open model that [Ollama](https://ollama.com) serves, instead of Claude. Nothing leaves the computer and there is no key or bill.
+
+1. Install Ollama and download a model (about 4.7 GB):
+
+   ```bash
+   ollama pull qwen2.5:7b
+   ```
+
+2. Add one line to `.env`:
+
+   ```bash
+   OLLAMA_MODEL=qwen2.5:7b
+   ```
+
+3. Start BoardBol as usual (`docker compose up --build`, or `npm run dev`). The cheat sheet says "Natural speech is on with qwen2.5:7b, running on this computer". The server loads the model when it starts, so the first sentence isn't slow.
+
+How it differs from Claude:
+
+- **Rules first.** A local 7B model takes about 4–6 seconds per sentence on a recent laptop (Apple M-series, measured), against about 1 second for Claude. So the cheat-sheet phrases are answered instantly by the rules, and only sentences the rules can't place ("how do I get from A to F the cheapest way", "what does chlorine look like") go to the model. Plain teaching talk isn't sent at all. Set `LLM_MODE=first` to send every sentence to the model.
+- **Same safety net.** The model gets the same instructions and JSON schema as Claude (Ollama's structured outputs), and its answer is checked again on the server and in the browser, so it can't draw anything a Claude answer couldn't. If it's slow or down, the rules answer.
+- **Accuracy.** `qwen2.5:7b` got 8 of 9 test sentences right (graph, projectile, atom, sort and out-of-scope requests); it is weaker than Claude on vague follow-ups like "put some numbers in it". Larger models (`qwen2.5:14b`, `llama3.1:8b`, `mistral-nemo`) can be swapped in with `OLLAMA_MODEL`.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `LLM_PROVIDER` | `auto` | `auto` uses Claude if a key is set, else Ollama if `OLLAMA_MODEL` is set; or `anthropic`, `ollama`, `none` |
+| `OLLAMA_URL` | `http://localhost:11434` (Docker: the host) | Where Ollama listens; can be another machine on the network |
+| `OLLAMA_TIMEOUT_MS` | `15000` | After this, the rules answer instead |
+| `OLLAMA_KEEP_ALIVE` | `4h` | How long Ollama keeps the model loaded between sentences |
+| `LLM_MODE` | `fallback` for Ollama, `first` for Claude | When the model is asked |
+
+On Linux, Ollama listens only on 127.0.0.1 by default; for Docker, start it with `OLLAMA_HOST=0.0.0.0 ollama serve`. `GET /api/health` shows which model is in use and why it isn't ready (Ollama not running, model not downloaded).
 
 ### Without a microphone
 
@@ -42,7 +77,7 @@ Press **Demo** (the ▶ circle in the bottom toolbar). It plays one stop per dom
 
 ## Voice commands
 
-With a key, just talk: BoardBol works out what you want from the sentence, the board and what you said before, and runs several steps if one sentence asks for them ("make an array 1 to 10 and search for 7"). Short playback words (pause, slower, next, undo) are handled instantly on the laptop. Normal teaching talk is ignored silently. Without a key, the phrasings below work. Starting with **"Board, …"** works in both. The list is in the app: press the speech-bubble button or "?".
+With a Claude key (or an Ollama model, see above), just talk: BoardBol works out what you want from the sentence, the board and what you said before, and runs several steps if one sentence asks for them ("make an array 1 to 10 and search for 7"). Short playback words (pause, slower, next, undo) are handled instantly on the laptop. Normal teaching talk is ignored silently. With neither, the phrasings below work. Starting with **"Board, …"** works in both. The list is in the app: press the speech-bubble button or "?".
 
 Partial requests work: "only make an array of 10 elements" draws 10 empty boxes, and "add some numbers" fills them.
 
@@ -113,7 +148,7 @@ React 18, TypeScript and Vite in `web/`; Node 20 and Express in `server/`; no da
 ```
 mic → speech recognition (browser)
     → playback words (pause, undo…): instant, local
-    → Claude: sentence + board state + recent turns → 0–4 actions   (with a key)
+    → Claude or an Ollama model: sentence + board state + recent turns → 0–4 actions
     → otherwise: normalise (Hinglish, number words) → vocabulary fix → rule parser
     → scene check → scene steps → player → SVG canvas, captions and speech
 ```

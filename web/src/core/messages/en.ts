@@ -302,8 +302,10 @@ export const en = {
   // Mic problems and banners
   'banner.demo': 'Watch the demo',
   'banner.close': 'Dismiss',
-  'ai.keyNotSet': 'Natural speech is off (no ANTHROPIC_API_KEY): use phrases like these',
-  'ai.ready': 'Natural speech is on: say it your own way, follow-ups included',
+  'ai.keyNotSet': 'Natural speech is off (no ANTHROPIC_API_KEY or OLLAMA_MODEL): use phrases like these',
+  'ai.ready': 'Natural speech is on ({model}): say it your own way, follow-ups included',
+  'ai.readyLocal': 'Natural speech is on with {model}, running on this computer: these phrases are instant, anything else takes a few seconds',
+  'ai.unavailable': 'Natural speech is set up but not ready: {detail}. Using phrases like these.',
   micBlocked: 'Allow microphone access in Chrome to use BoardBol',
   unsupportedBrowser: 'Voice needs Chrome or Edge. You can still watch the demo.',
   network: 'Voice needs internet. Reconnect to continue.',

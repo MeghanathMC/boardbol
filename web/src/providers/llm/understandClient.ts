@@ -1,17 +1,41 @@
 import type { Intent, Language } from '../../core/types';
 import type { BoardUnderstanding, Understander, UnderstandRequest } from '../../core/understand';
 
-export type AiStatus = 'unknown' | 'ready' | 'key not set';
+export type AiStatus = 'unknown' | 'ready' | 'key not set' | 'unavailable';
 
-/** Ask the server whether Claude understanding has a key. Never throws. */
-export async function fetchAiStatus(): Promise<AiStatus> {
+/** Which model understands speech, as the server reports it (never any key). */
+export interface AiInfo {
+  status: AiStatus;
+  provider: 'anthropic' | 'ollama' | 'none';
+  model: string | null;
+  mode: 'first' | 'fallback';
+  timeoutMs: number;
+  /** Why it isn't ready, e.g. "Ollama is not running". */
+  detail: string | null;
+}
+
+export const NO_AI: AiInfo = { status: 'unknown', provider: 'none', model: null, mode: 'first', timeoutMs: 6000, detail: null };
+
+/** Ask the server which model (if any) is ready. Never throws. */
+export async function fetchAiInfo(): Promise<AiInfo> {
   try {
     const res = await fetch('/api/health');
-    if (!res.ok) return 'unknown';
-    const body = (await res.json()) as { providers?: { llm?: string } };
-    return body.providers?.llm === 'ready' ? 'ready' : 'key not set';
+    if (!res.ok) return NO_AI;
+    const body = (await res.json()) as {
+      providers?: { llm?: string };
+      llm?: { provider?: AiInfo['provider']; model?: string | null; mode?: AiInfo['mode'] | null; timeoutMs?: number | null; detail?: string | null };
+    };
+    const state = body.providers?.llm;
+    return {
+      status: state === 'ready' ? 'ready' : state === 'unavailable' ? 'unavailable' : 'key not set',
+      provider: body.llm?.provider ?? 'none',
+      model: body.llm?.model ?? null,
+      mode: body.llm?.mode ?? 'first',
+      timeoutMs: body.llm?.timeoutMs ?? 6000,
+      detail: body.llm?.detail ?? null,
+    };
   } catch {
-    return 'unknown';
+    return NO_AI;
   }
 }
 
@@ -30,8 +54,6 @@ interface ServerUnderstanding {
   error?: string;
 }
 
-/** A voice command needs an answer fast; past this the rules take over. */
-const TIMEOUT_MS = 6000;
 
 /**
  * Understander backed by POST /api/understand (Claude Haiku 5.5 on the server).
@@ -39,15 +61,20 @@ const TIMEOUT_MS = 6000;
  * back to the rule parser and the board keeps working.
  */
 export class ServerUnderstander implements Understander {
-  constructor(private readonly enabled: () => boolean) {}
+  constructor(private readonly info: () => AiInfo) {}
 
   isEnabled(): boolean {
-    return this.enabled();
+    return this.info().status === 'ready';
+  }
+
+  mode(): 'first' | 'fallback' {
+    return this.info().mode;
   }
 
   async understand(req: UnderstandRequest): Promise<BoardUnderstanding | null> {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+    // The server's own model timeout, plus a second for the round trip; past it, the rules take over.
+    const timer = setTimeout(() => ctrl.abort(), this.info().timeoutMs + 1000);
     try {
       const res = await fetch('/api/understand', {
         method: 'POST',

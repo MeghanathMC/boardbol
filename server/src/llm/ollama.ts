@@ -48,6 +48,12 @@ export class OllamaProvider implements LlmProvider {
     readonly timeoutMs: number = DEFAULT_OLLAMA_TIMEOUT_MS,
     mode: 'first' | 'fallback' = 'fallback',
     private readonly keepAlive: string = DEFAULT_OLLAMA_KEEP_ALIVE,
+    /**
+     * Let a thinking model (Qwen 3.5, Gemma 4, DeepSeek R1…) reason before
+     * answering. Off by default: thinking adds seconds, and mapping one
+     * sentence to the schema doesn't need it. Non-thinking models ignore false.
+     */
+    private readonly think: boolean = false,
   ) {
     this.mode = mode;
   }
@@ -64,6 +70,7 @@ export class OllamaProvider implements LlmProvider {
           stream: false,
           // Keep the model loaded through a class; loading takes seconds.
           keep_alive: this.keepAlive,
+          think: this.think,
           format: this.schema,
           // num_ctx: the instructions alone are ~2k tokens; a smaller window silently cuts them.
           options: { temperature: 0, num_ctx: 8192, num_predict: 400 },
@@ -101,7 +108,7 @@ export class OllamaProvider implements LlmProvider {
   async warmUp(system: string): Promise<void> {
     const timeoutMs = Math.max(this.timeoutMs, 120_000);
     try {
-      await new OllamaProvider(this.model, this.url, timeoutMs, this.mode, this.keepAlive).ask(system, 'Teacher said: "good morning class"');
+      await new OllamaProvider(this.model, this.url, timeoutMs, this.mode, this.keepAlive, this.think).ask(system, 'Teacher said: "good morning class"');
     } catch {
       /* Ollama not up yet: the first request will load it */
     }

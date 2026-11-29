@@ -35,6 +35,7 @@ describe('chooseProvider', () => {
       timeoutMs: 15000,
       mode: 'fallback',
       keepAlive: '4h',
+      think: false,
     });
   });
   it('LLM_PROVIDER=ollama wins over a key; settings are read', () => {
@@ -165,7 +166,7 @@ describe('OllamaProvider', () => {
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('http://ollama:11434/api/chat');
     const body = JSON.parse(init.body as string);
-    expect(body).toMatchObject({ model: 'qwen2.5:7b', stream: false, keep_alive: '4h', options: { temperature: 0 } });
+    expect(body).toMatchObject({ model: 'qwen2.5:7b', stream: false, keep_alive: '4h', think: false, options: { temperature: 0 } });
     expect(body.format.type).toBe('object');
   });
 

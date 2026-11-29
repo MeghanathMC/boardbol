@@ -28,7 +28,7 @@ export type ProviderChoice =
   | { kind: 'anthropic'; apiKey: string; model: string; mode: LlmMode }
   | { kind: 'openai'; apiKey: string; model: string; mode: LlmMode; effort: string }
   | { kind: 'gemini'; apiKey: string; model: string; mode: LlmMode }
-  | { kind: 'ollama'; url: string; model: string; timeoutMs: number; mode: LlmMode; keepAlive: string }
+  | { kind: 'ollama'; url: string; model: string; timeoutMs: number; mode: LlmMode; keepAlive: string; think: boolean }
   | { kind: 'none'; reason: string };
 
 /** A value copied straight from .env.example ("your-...-here") counts as not set. */
@@ -72,6 +72,7 @@ export function chooseProvider(env: NodeJS.ProcessEnv): ProviderChoice {
       timeoutMs: Number.isFinite(timeout) && timeout > 0 ? timeout : DEFAULT_OLLAMA_TIMEOUT_MS,
       mode: mode('fallback'),
       keepAlive: readValue(env, 'OLLAMA_KEEP_ALIVE') || DEFAULT_OLLAMA_KEEP_ALIVE,
+      think: readValue(env, 'OLLAMA_THINK').toLowerCase() === 'true',
     };
   };
 
@@ -111,7 +112,7 @@ export function createProvider(choice: ProviderChoice): Provider | null {
     case 'gemini':
       return new GeminiProvider(choice.apiKey, choice.model, choice.mode);
     case 'ollama':
-      return new OllamaProvider(choice.model, choice.url, choice.timeoutMs, choice.mode, choice.keepAlive);
+      return new OllamaProvider(choice.model, choice.url, choice.timeoutMs, choice.mode, choice.keepAlive, choice.think);
     default:
       return null;
   }

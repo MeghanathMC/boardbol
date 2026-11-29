@@ -38,25 +38,36 @@ Every model gets the same instructions and the same JSON schema (each provider's
 
 BoardBol can understand free speech with any open model that [Ollama](https://ollama.com) serves, instead of Claude. Nothing leaves the computer and there is no key or bill.
 
-1. Install Ollama and download a model (about 4.7 GB):
+1. Install Ollama and download a model (about 4 GB):
 
    ```bash
-   ollama pull qwen2.5:7b
+   ollama pull qwen3.5:4b
    ```
 
 2. Add one line to `.env`:
 
    ```bash
-   OLLAMA_MODEL=qwen2.5:7b
+   OLLAMA_MODEL=qwen3.5:4b
    ```
 
-3. Start BoardBol as usual (`docker compose up --build`, or `npm run dev`). The cheat sheet says "Natural speech is on with qwen2.5:7b, running on this computer". The server loads the model when it starts, so the first sentence isn't slow.
+3. Start BoardBol as usual (`docker compose up --build`, or `npm run dev`). The cheat sheet says "Natural speech is on with qwen3.5:4b, running on this computer". The server loads the model when it starts, so the first sentence isn't slow.
 
 How it differs from Claude:
 
-- **Rules first.** A local 7B model takes about 4–6 seconds per sentence on a recent laptop (Apple M-series, measured), against about 1 second for Claude. So the cheat-sheet phrases are answered instantly by the rules, and only sentences the rules can't place ("how do I get from A to F the cheapest way", "what does chlorine look like") go to the model. Plain teaching talk isn't sent at all. Set `LLM_MODE=first` to send every sentence to the model.
+- **Rules first.** A local model takes a few seconds per sentence (`qwen3.5:4b`: about 3.5 s on an Apple M5 with 16 GB), against about 1 second for Claude. So the cheat-sheet phrases are answered instantly by the rules, and only sentences the rules can't place ("how do I get from A to F the cheapest way", "what does chlorine look like") go to the model. Plain teaching talk isn't sent at all. Set `LLM_MODE=first` to send every sentence to the model.
 - **Same safety net.** The model gets the same instructions and JSON schema as Claude (Ollama's structured outputs), and its answer is checked again on the server and in the browser, so it can't draw anything a Claude answer couldn't. If it's slow or down, the rules answer.
-- **Accuracy.** `qwen2.5:7b` got 8 of 9 test sentences right (graph, projectile, atom, sort and out-of-scope requests); it is weaker than Claude on vague follow-ups like "put some numbers in it". Larger models (`qwen2.5:14b`, `llama3.1:8b`, `mistral-nemo`) can be swapped in with `OLLAMA_MODEL`.
+- **Thinking is off.** Newer open models (Qwen 3.5, Gemma 4, DeepSeek R1) can reason before answering, which adds seconds and isn't needed to map one sentence to an action. BoardBol asks Ollama not to think; `OLLAMA_THINK=true` turns it back on.
+
+**Which model?** Measured on an Apple M5 MacBook with 16 GB, through BoardBol's own server, on 9 test sentences (fresh requests, a follow-up with board context, teaching talk to ignore, and an out-of-scope request):
+
+| Model | Download | Correct | Typical answer | Notes |
+| --- | --- | --- | --- | --- |
+| **`qwen3.5:4b`** (recommended) | 4.0 GB | 9 / 9 | ~3.5 s | Best accuracy and the fastest of the accurate ones |
+| `qwen2.5:7b` | 4.7 GB | 7 / 9 | ~5.5 s | Misses vague follow-ups ("put some numbers in it", "now from B") |
+| `qwen3.5:9b` | 7.6 GB | 9 / 9 | ~12 s | As accurate as the 4b, too slow for a class on 16 GB |
+| `lfm2.5:8b` | 5.2 GB | 5 / 9 | ~4 s | Fast, but invents graphs and acts on teaching talk |
+
+Speed is set by the computer's memory bandwidth, not the JSON format: the 4b writes about 19 tokens a second on this machine and an answer is about 60 tokens. A Mac with more memory bandwidth (Pro or Max chips) or an NVIDIA GPU is several times faster. GLM and the newer DeepSeek models are offered on Ollama only as cloud models or at sizes far above 16 GB.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -64,6 +75,7 @@ How it differs from Claude:
 | `OLLAMA_URL` | `http://localhost:11434` (Docker: the host) | Where Ollama listens; can be another machine on the network |
 | `OLLAMA_TIMEOUT_MS` | `15000` | After this, the rules answer instead |
 | `OLLAMA_KEEP_ALIVE` | `4h` | How long Ollama keeps the model loaded between sentences |
+| `OLLAMA_THINK` | `false` | Let a thinking model reason before answering (slower) |
 | `LLM_MODE` | `fallback` for Ollama, `first` for Claude | When the model is asked |
 
 On Linux, Ollama listens only on 127.0.0.1 by default; for Docker, start it with `OLLAMA_HOST=0.0.0.0 ollama serve`. `GET /api/health` shows which model is in use and why it isn't ready (Ollama not running, model not downloaded).

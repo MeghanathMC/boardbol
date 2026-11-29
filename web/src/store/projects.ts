@@ -23,6 +23,8 @@ export interface ProjectMeta {
   label: string;
   /** Animations made in this project. */
   count: number;
+  /** Pinned to the sidebar's Starred list. */
+  starred?: boolean;
 }
 
 interface ProjectData {
@@ -45,6 +47,7 @@ interface ProjectsState {
   showLanding(): void;
   rename(id: string, title: string): void;
   remove(id: string): void;
+  toggleStar(id: string): void;
   /** The saved board of a project (for the card's preview). */
   peek(id: string): Snapshot | null;
 }
@@ -143,6 +146,12 @@ export const useProjects = create<ProjectsState>()((set, get) => ({
     } catch {
       /* storage blocked: nothing to remove */
     }
+  },
+
+  toggleStar(id) {
+    const projects = get().projects.map((p) => (p.id === id ? { ...p, starred: !p.starred } : p));
+    set({ projects });
+    save(INDEX_KEY, projects);
   },
 
   peek(id) {

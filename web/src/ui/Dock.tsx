@@ -3,6 +3,7 @@ import { t } from '../core/messages';
 import { useBoard } from '../store/board';
 import {
   ClearIcon,
+  CodeIcon,
   CommandsIcon,
   DemoIcon,
   MicIcon,
@@ -67,8 +68,9 @@ export function Dock({ onMicToggle, onDemo }: DockProps) {
   const cheatOpen = useBoard((s) => s.cheatSheetOpen);
   const demoRunning = useBoard((s) => s.demoRunning);
   const replaysOpen = useBoard((s) => s.replaysOpen);
+  const codeOpen = useBoard((s) => s.codeEditorOpen);
   const replayCount = useBoard((s) => s.replays.length);
-  const { back, next, play, pause, undo, redo, clear, toggleCheatSheet, toggleReplays } = useBoard.getState();
+  const { back, next, play, pause, undo, redo, clear, toggleCheatSheet, toggleReplays, toggleCodeEditor } = useBoard.getState();
 
   const micOn = mic !== 'off';
   const hasSteps = steps.length > 1;
@@ -136,6 +138,9 @@ export function Dock({ onMicToggle, onDemo }: DockProps) {
 
       <DockButton tip={demoRunning ? t('dock.demoStop') : t('dock.demo')} onClick={onDemo} pressed={demoRunning}>
         <DemoIcon size={18} />
+      </DockButton>
+      <DockButton tip={t('dock.code')} onClick={() => toggleCodeEditor()} pressed={codeOpen}>
+        <CodeIcon size={18} />
       </DockButton>
       <DockButton tip={t('dock.replays', { n: replayCount })} onClick={() => toggleReplays()} pressed={replaysOpen}>
         <ReplaysIcon size={18} />

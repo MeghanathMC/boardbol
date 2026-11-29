@@ -99,6 +99,9 @@ export interface BoardActions {
   setMic(mic: MicState): void;
   setLang(lang: LangCode): void;
   setTheme(theme: ThemeChoice): void;
+  setCodeLang(lang: BoardState['codeLang']): void;
+  codeEditorOpen: boolean;
+  toggleCodeEditor(open?: boolean): void;
   setInterim(text: string): void;
   showReply(reply: Reply, corrected?: string[]): void;
   clearReply(): void;
@@ -157,6 +160,7 @@ export function initialBoardState(): BoardState & UiState {
     mic: 'off',
     lang: 'en-IN',
     theme: 'system',
+    codeLang: 'java',
     caption: { interim: '', reply: null },
     buildNonce: 0,
     motion: 'forward',
@@ -176,6 +180,8 @@ export function initialBoardState(): BoardState & UiState {
 }
 
 const SPEED_KEY = 'boardbol.speed';
+const CODE_LANG_KEY = 'boardbol.codeLang';
+const isCodeLang = (v: unknown): v is BoardState['codeLang'] => v === 'c' || v === 'java' || v === 'python';
 const REPLAYS_KEY = 'boardbol.replays.v1';
 const isSpeed = (v: unknown): v is Speed => SPEEDS.includes(v as Speed);
 const isReplays = (v: unknown): v is ReplayEntry[] =>
@@ -194,6 +200,7 @@ export const useBoard = create<BoardStore>()((set, get) => ({
   ...initialBoardState(),
   // A teacher's chosen speed and past animations survive a reload.
   speed: load(SPEED_KEY, 1 as Speed, isSpeed),
+  codeLang: load(CODE_LANG_KEY, 'java' as BoardState['codeLang'], isCodeLang),
   replays: load(REPLAYS_KEY, [] as ReplayEntry[], isReplays),
 
   setScene(scene, params, steps) {
@@ -393,6 +400,17 @@ export const useBoard = create<BoardStore>()((set, get) => ({
 
   setTheme(theme) {
     set({ theme });
+  },
+
+  setCodeLang(codeLang) {
+    set({ codeLang });
+    save(CODE_LANG_KEY, codeLang);
+  },
+
+  codeEditorOpen: false,
+
+  toggleCodeEditor(open) {
+    set((st) => ({ codeEditorOpen: open ?? !st.codeEditorOpen }));
   },
 
   setInterim(text) {

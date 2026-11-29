@@ -51,6 +51,8 @@ export interface BoardContext {
   graph?: { nodes: string[]; edges: string[]; lastRun?: unknown };
   projectile?: { speed: unknown; angle: unknown };
   atom?: { element: unknown };
+  /** The program on the board: which built-in one, its numbers, the language shown. */
+  code?: { template: unknown; from: unknown; to: unknown; lang: unknown; typed: boolean };
   step?: string;
   playing: boolean;
   speed: BoardState['speed'];
@@ -90,6 +92,7 @@ export function buildBoardContext(board: BoardState): BoardContext {
   }
   if (board.scene === 'projectile') ctx.projectile = { speed: p.speed, angle: p.angle };
   if (board.scene === 'atom') ctx.atom = { element: p.element };
+  if (board.scene === 'code') ctx.code = { template: p.template ?? null, from: p.from ?? null, to: p.to ?? null, lang: p.display ?? null, typed: typeof p.source === 'string' };
   if (board.steps.length > 1) ctx.step = `${board.stepIndex + 1} of ${board.steps.length}`;
   if (board.pending) ctx.waitingFor = board.pending.missing;
   return ctx;

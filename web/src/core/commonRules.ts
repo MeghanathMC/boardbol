@@ -23,7 +23,8 @@ export const controlRules: CommandRule[] = [
   },
   {
     id: 'explain.on',
-    patterns: [/^(?:explain|narrate|talk me through|explanation)\b/],
+    // Not "explain for loop" or "explain binary search": those ask for the topic itself.
+    patterns: [/^(?:explain|narrate|talk me through|explanation)\b(?!.*\b(?:loops?|code|program|array|search|sort|list|graph|path|atom|triangle|projectile|ball|recursion|memory|variable|if)\b)/],
     toIntent: () => ({ action: 'explain', scene: null, params: { on: true } }),
   },
   {

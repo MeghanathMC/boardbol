@@ -19,6 +19,7 @@ function board(over: Partial<BoardState> = {}): BoardState {
     mic: 'listening',
     lang: 'en-IN',
     theme: 'system',
+    codeLang: 'java',
     ...over,
   };
 }

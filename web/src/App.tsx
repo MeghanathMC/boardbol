@@ -13,6 +13,8 @@ import { Canvas } from './ui/Canvas';
 import { Captions } from './ui/Captions';
 import { CheatSheet } from './ui/CheatSheet';
 import { ReplaysPanel } from './ui/ReplaysPanel';
+import { CodeBar } from './ui/CodeBar';
+import { CodeEditor } from './ui/CodeEditor';
 import { Dock } from './ui/Dock';
 import { SceneView } from './ui/SceneView';
 import { StatusCluster } from './ui/StatusCluster';
@@ -103,6 +105,8 @@ export function App() {
       <Captions />
       <CheatSheet />
       <ReplaysPanel />
+      <CodeBar />
+      <CodeEditor />
       <Banner onDemo={toggleDemo} />
       <Dock onMicToggle={toggleMic} onDemo={toggleDemo} />
     </>

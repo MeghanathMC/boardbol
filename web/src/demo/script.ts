@@ -2,7 +2,8 @@
  * Demo mode script (T33). Each line is fed through the same handleUtterance()
  * that live voice uses, so the demo can only show what voice really does.
  * One stop per domain, in the order of the demo video:
- * computer science (arrays, search, sorting, linked list, graphs), maths,
+ * computer science (arrays, search, sorting, linked list, graphs, code in
+ * memory), maths,
  * physics, chemistry.
  */
 export interface DemoLine {
@@ -31,6 +32,10 @@ export const DEMO_SCRIPT: DemoLine[] = [
 
   // Graphs: Dijkstra's shortest path on the sample graph
   { transcript: 'shortest path from A to F', pauseAfter: 2200 },
+
+  // Code in memory: a for loop running line by line, then the same program in Python
+  { transcript: 'sum of 1 to 3 using a for loop', pauseAfter: 1600 },
+  { transcript: 'show it in python', pauseAfter: 2200 },
 
   // Maths
   { transcript: 'right triangle with sides 3 and 4, show squares', pauseAfter: 2000 },

@@ -105,6 +105,14 @@ export const CommandsIcon = (p: IconProps) => (
   </Icon>
 );
 
+export const CodeIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M8.5 7 3.5 12l5 5" />
+    <path d="M15.5 7l5 5-5 5" />
+    <path d="M13.5 4.5l-3 15" />
+  </Icon>
+);
+
 export const ReplaysIcon = (p: IconProps) => (
   <Icon {...p}>
     <path d="M3.5 12a8.5 8.5 0 1 0 2.5-6" />

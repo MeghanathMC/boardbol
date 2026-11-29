@@ -664,6 +664,128 @@
   font-size: 12px;
 }
 
+/* ---------- Code ---------- */
+
+.code-bar {
+  position: fixed;
+  /* Below the top row, so it never covers the title or status. */
+  top: 68px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+  padding: 0 8px;
+  border-radius: 999px;
+  z-index: 4;
+}
+
+.code-tab {
+  min-width: 64px;
+  height: 30px;
+  font-size: 13px;
+}
+
+.code-edit.is-on {
+  color: var(--accent);
+}
+
+.code-editor {
+  position: fixed;
+  top: 68px;
+  left: var(--edge);
+  bottom: 88px;
+  width: min(480px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  padding: 12px 12px 10px;
+  z-index: 5;
+}
+
+.editor-langs {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr 1fr 1fr;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.editor-box {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.editor-gutter,
+.editor-text {
+  margin: 0;
+  padding: 10px 8px;
+  font: 500 14px/1.5 var(--mono);
+  tab-size: 4;
+}
+
+.editor-gutter {
+  min-width: 36px;
+  text-align: right;
+  color: var(--muted);
+  user-select: none;
+  border-right: 1px solid var(--border);
+}
+
+.editor-text {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--text);
+  white-space: pre;
+  overflow: hidden;
+}
+
+.editor-error {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--error);
+  color: var(--error);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.editor-actions .replay-play {
+  height: 32px;
+  padding: 0 16px;
+  font-size: 13px;
+}
+
+.editor-actions .replay-play:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.editor-hint {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.editor-actions .text-button {
+  margin-left: auto;
+  font-size: 12px;
+}
+
 /* ---------- Cheat sheet ---------- */
 
 .cheat-sheet {

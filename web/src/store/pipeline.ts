@@ -151,6 +151,8 @@ function applyScene(intent: Intent): void {
   // Until the first step's own reply arrives (e.g. a search result), echo the command.
   if (!steps[0]?.reply) say({ key: 'heard', vars: { text: understood(intent) } }, intent);
   board.setScene(def.id, params as Record<string, unknown>, steps);
+  // "Show it in Python" also becomes the teacher's code language from now on.
+  if (def.id === 'code' && intent.params.lang) board.setCodeLang(intent.params.lang as 'c' | 'java' | 'python');
   // Remember it, so it can be shown again from the replay list without the model.
   // Demo lines aren't the teacher's lesson, so they stay out of the list.
   if (intent.source !== 'demo') {

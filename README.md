@@ -111,6 +111,10 @@ To require the wake word again (the PRD's original design), set `WAKE_WORD_REQUI
 | change 14 to 40 / add 20 at the end / remove 7 / make the middle box red / sort it | Edits the array |
 | linked list 3, 7, 9 · insert 5 after 3 | Draws a list, then the insert in the algorithm's order |
 | show a graph · BFS from A · shortest path from A to F | A weighted graph; BFS with its queue; Dijkstra with a distance table and the shortest path lit up |
+| explain for loop from 1 to 5 · sum of 1 to 10 using a for loop · while loop countdown from 5 · multiplication table of 7 · nested loop | **Code in memory**: the program runs line by line; each variable is a box on the stack, every loop check shows `i < 5 → 2 < 5 → true`, arrays sit on the heap with an arrow from their variable, and output appears in a terminal |
+| show it in Python · convert to Java · python mein dikhao | The same program in another language, run with that language's rules (Python keeps `i` after the loop; C and Java remove it) |
+
+**Your own code.** The `</>` button in the dock opens an editor. Type or paste a short program in C, Java or Python and press Run (Ctrl + Enter). BoardBol reads and runs it itself, so no AI is involved and the result is always what the computer would do. Supported: whole numbers, booleans, int arrays, `if / else`, `for`, `while`, `for x in arr`, `break`, `continue` and printing. Anything else (input, decimals, functions for now) gets a plain message pointing at the line. Errors while running, such as an index out of bounds, division by zero or a loop that never ends, are shown as a red step that explains the cause.
 
 ### Maths
 

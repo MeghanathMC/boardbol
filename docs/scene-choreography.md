@@ -146,3 +146,20 @@ Missing inputs default to 20 m/s or 45°, and the first caption says so.
 | 4. Summary | The card shows "Shells: 2, 8, 1"; "valence electrons 1, valency 1" |
 
 Elements 1–20 only (2, 8, 8, 2 rule). Noble gases show valency 0.
+
+## Code in memory (computer science)
+
+One program, run by BoardBol's own interpreter (`web/src/core/program/`), never guessed by a model. Each step is one moment of execution:
+
+| Panel | What it shows |
+| --- | --- |
+| Code (left) | The program in C, Java or Python. The running line is highlighted with ▶; on a `for` line the part running (`int i = 1`, `i <= 5`, `i++`) is underlined. |
+| Check badge | During a loop or if check: `i <= 5 → 3 <= 5 → ✓ true` (green) or `✗ false` (red). |
+| Stack | One box per variable, in the order they were made, with its type (C/Java). A changed value flashes, with the old value struck through. A variable leaving memory becomes a dashed "removed" ghost. Python's frame is labelled `global`, C/Java's `main()`. |
+| Heap | Arrays as cells with an address (`0x1A40`). The stack variable holds the address and an arrow runs down the margin to the block. The cell being read lights amber, the cell being written green. |
+| Output | A terminal; each new line slides in. |
+
+Order for a `for` loop (C/Java): make the counter → check → body → update → check … → check is false → the counter is removed ("it lived only inside the loop"). Python: `range(1, 6)` is worked out once (one step listing its numbers), the counter takes each number in turn, and it stays in memory afterwards.
+
+Steps at the start of each round are `pass` steps, so "show only passes" jumps one round at a time. Built-in programs: count, sum, squares (a variable made and removed every round), countdown (`while`), multiplication table, nested loops (star triangle). Limits: 200 steps, 16 array cells, about 40 lines, 12 rounds for built-in programs.
+

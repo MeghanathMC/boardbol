@@ -41,6 +41,8 @@ const PROTECTED = new Set([
   // Command verbs one or two letters away from a teaching word ("replace" vs "replay").
   'replace', 'update', 'append', 'push', 'place', 'put', 'remove', 'delete', 'erase', 'sorted',
   'using', 'insert', 'linear', 'inside', 'faster', 'slower', 'lower', 'master',
+  // Code in memory: "code" is one letter from "node".
+  'code', 'codes', 'loop', 'loops', 'print', 'while', 'python', 'java', 'nested', 'table', 'typed', 'program', 'memory', 'variable', 'count',
 ]);
 
 /** Classic Levenshtein edit distance. */

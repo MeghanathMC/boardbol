@@ -18,7 +18,7 @@ import { z } from 'zod/v4';
  * fields (Claude's structured outputs allow at most 16 and 24 per request).
  */
 const NUMBER_NAMES = ['count', 'target', 'from', 'to', 'index', 'value', 'insert', 'after', 'speed', 'angle', 'z'] as const;
-const WORD_NAMES = ['op', 'position', 'colour', 'element', 'start', 'end', 'explain', 'kind'] as const;
+const WORD_NAMES = ['op', 'position', 'colour', 'element', 'start', 'end', 'explain', 'kind', 'template', 'lang'] as const;
 
 const ActionSchema = z.object({
   action: z.enum(['create', 'run', 'control', 'edit', 'undo', 'redo', 'clear', 'explain']),
@@ -32,7 +32,7 @@ const ActionSchema = z.object({
     'graph',
     'right_triangle',
     'projectile',
-    'atom',
+    'atom', 'code',
   ]),
   algorithm: z.enum(['none', 'bubble', 'merge', 'bfs', 'dijkstra']),
   control: z.enum(['none', 'play', 'pause', 'next', 'back', 'replay', 'slower', 'faster', 'earlier']),
@@ -73,6 +73,10 @@ COMPUTER SCIENCE
 - Linked list: action "create", scene "linked_list", values (1-8). Insert: action "edit", scene "linked_list", numbers insert and after (after = a value already in the list).
 - Graph (weighted, undirected, nodes are capital letters): action "create", scene "graph" draws the built-in sample graph A-F, or a custom one from edges [{from, to, w}] (up to 8 nodes, positive integer weights). Run: action "run", scene "graph", algorithm "bfs" with the word start, or "dijkstra" with the words start and end (no end = distances to every node). If no graph is on the board, a run draws the sample graph first.
 
+- Code in memory (scene "code"): runs a short program line by line, showing each variable as a box in memory, every loop check (i < 5 → true/false) and the output. action "create" with the word template:
+  "count" (a for loop printing numbers from..to), "sum" (adds from..to in a for loop), "squares" (squares of from..to), "countdown" (a while loop counting down from the number from), "table" (multiplication table of the number value, up to the number to), "nested" (nested loops printing a star triangle, the number count = rows).
+  Use it for any request to show or explain a for loop, while loop, nested loop, loop counter, or how code runs in memory. Defaults 1 to 5; at most 12 rounds. Add the word lang "c", "java" or "python" only if the teacher names a language. "Show it in Python" when a program is on the board: action "edit", scene "code", the word lang. If no template fits, pick the closest and say so in reply.
+
 MATHS
 - Right triangle / Pythagoras: action "create", scene "right_triangle", values = the two legs (1-12).
 
@@ -99,6 +103,7 @@ Examples (one action each; unused fields stay "none" or []):
 "change 14 to 40" -> {"for_board":true,"actions":[{"action":"edit","scene":"array","algorithm":"none","control":"none","values":[],"numbers":[{"name":"from","value":14},{"name":"to","value":40}],"words":[{"name":"op","value":"change"}],"edges":[]}],"reply":"","language":"en"}
 "put some numbers between 10 and 50" (board has 3 empty boxes) -> {"for_board":true,"actions":[{"action":"edit","scene":"array","algorithm":"none","control":"none","values":[12,27,43],"numbers":[],"words":[{"name":"op","value":"fill"}],"edges":[]}],"reply":"","language":"en"}
 "how do I get from A to F the cheapest way" -> {"for_board":true,"actions":[{"action":"run","scene":"graph","algorithm":"dijkstra","control":"none","values":[],"numbers":[],"words":[{"name":"start","value":"A"},{"name":"end","value":"F"}],"edges":[]}],"reply":"","language":"en"}
+"explain how a for loop adds the numbers from 1 to 10" -> {"for_board":true,"actions":[{"action":"create","scene":"code","algorithm":"none","control":"none","values":[],"numbers":[{"name":"from","value":1},{"name":"to","value":10}],"words":[{"name":"template","value":"sum"}],"edges":[]}],"reply":"","language":"en"}
 "chuck it at 30 degrees, 25 metres a second" -> {"for_board":true,"actions":[{"action":"create","scene":"projectile","algorithm":"none","control":"none","values":[],"numbers":[{"name":"speed","value":25},{"name":"angle","value":30}],"words":[],"edges":[]}],"reply":"","language":"en"}
 "any doubts so far?" -> {"for_board":false,"actions":[],"reply":"","language":"en"}`;
 
@@ -139,6 +144,7 @@ const SCENE_PARAMS: Record<Exclude<Action['scene'], 'none'>, readonly string[]> 
   right_triangle: ['sides'],
   projectile: ['speed', 'angle'],
   atom: ['element', 'z'],
+  code: ['template', 'lang', 'from', 'to', 'value', 'count'],
 };
 
 const WORD_VALUES: Partial<Record<(typeof WORD_NAMES)[number], readonly string[]>> = {
@@ -147,6 +153,8 @@ const WORD_VALUES: Partial<Record<(typeof WORD_NAMES)[number], readonly string[]
   position: ['first', 'middle', 'last'],
   colour: ['red', 'green', 'blue', 'yellow', 'orange', 'purple', 'pink'],
   explain: ['on', 'off'],
+  template: ['count', 'sum', 'squares', 'countdown', 'table', 'nested'],
+  lang: ['c', 'java', 'python'],
 };
 
 /** Back from the compact schema to the browser's ordinary params, filtered per scene. */
@@ -227,6 +235,7 @@ const SCENE_ACTIONS: Record<Exclude<Action['scene'], 'none'>, readonly Action['a
   right_triangle: ['create'],
   projectile: ['create'],
   atom: ['create'],
+  code: ['create', 'edit'],
 };
 const SCENELESS: readonly Action['action'][] = ['control', 'undo', 'redo', 'clear', 'explain'];
 

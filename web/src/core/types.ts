@@ -53,7 +53,8 @@ export type SceneId =
   | 'graph'
   | 'right_triangle'
   | 'projectile'
-  | 'atom';
+  | 'atom'
+  | 'code';
 
 /** Subject areas, for grouping in the cheat sheet, the title and the AI prompt. */
 export type Domain = 'cs' | 'maths' | 'physics' | 'chemistry';
@@ -198,6 +199,8 @@ export interface BoardState {
   mic: MicState;
   lang: LangCode;
   theme: ThemeChoice;
+  /** Language programs are shown in (C, Java or Python). */
+  codeLang: 'c' | 'java' | 'python';
 }
 
 export const HISTORY_LIMIT = 20;

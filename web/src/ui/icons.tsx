@@ -105,6 +105,27 @@ export const CommandsIcon = (p: IconProps) => (
   </Icon>
 );
 
+export const ReplaysIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M3.5 12a8.5 8.5 0 1 0 2.5-6" />
+    <path d="M3 4v4h4" />
+    <path d="M12 8v4.5l3 1.8" />
+  </Icon>
+);
+
+export const ReplayIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M7 5.5v13l11-6.5z" fill="currentColor" />
+  </Icon>
+);
+
+export const ToEndIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M5 5.5v13l9-6.5z" fill="currentColor" />
+    <path d="M18 5.5v13" />
+  </Icon>
+);
+
 export const HelpIcon = (p: IconProps) => (
   <Icon {...p}>
     <circle cx="12" cy="12" r="9" />

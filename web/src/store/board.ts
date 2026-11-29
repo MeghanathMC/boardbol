@@ -1,7 +1,10 @@
 import { create } from 'zustand';
 import { NO_AI, type AiInfo } from '../providers/llm/understandClient';
+import { load, save } from './persist';
 import {
   HISTORY_LIMIT,
+  SPEEDS,
+  type Domain,
   type BoardState,
   type Intent,
   type LangCode,
@@ -22,6 +25,27 @@ export interface CaptionState {
   /** The understood command or reply, shown bold. */
   reply: (Reply & { id: number; corrected?: string[] }) | null;
 }
+
+/**
+ * One animation that was drawn: kept so it can be shown again exactly, from
+ * its saved steps, without asking the language model again. Separate from
+ * undo history: undo walks back the board; this is a list to pick from.
+ */
+export interface ReplayEntry {
+  id: string;
+  scene: SceneId;
+  domain: Domain | null;
+  /** What was drawn, as understood ("binary search for 12"). */
+  label: string;
+  /** What the teacher actually said. */
+  said: string;
+  at: number;
+  params: Record<string, unknown>;
+  steps: Step[];
+}
+
+/** Replays kept (and saved in the browser), newest first. */
+export const REPLAY_LIMIT = 25;
 
 export type BannerKind = 'micBlocked' | 'unsupportedBrowser' | 'network';
 
@@ -46,6 +70,12 @@ export interface UiState {
   passesOnly: boolean;
   /** Which model (if any) understands free speech, as the server reports it. */
   ai: AiInfo;
+  /** Animations drawn so far, newest first. */
+  replays: ReplayEntry[];
+  /** The replay list panel is open. */
+  replaysOpen: boolean;
+  /** The replay on the board right now, if it came from the list. */
+  activeReplay: string | null;
 }
 
 export interface BoardActions {
@@ -85,13 +115,19 @@ export interface BoardActions {
   setPassesOnly(on: boolean): void;
   /** Jump to the last step (the result). */
   toEnd(): void;
+  /** Remember an animation that was just drawn. */
+  addReplay(entry: Omit<ReplayEntry, 'id' | 'at'> & { at?: number }): void;
+  /** Show a remembered animation again: from the start, or straight to its result. */
+  playReplay(id: string, from: 'start' | 'end'): void;
+  removeReplay(id: string): void;
+  clearReplays(): void;
+  toggleReplays(open?: boolean): void;
 }
 
 export type BoardStore = BoardState & UiState & BoardActions;
 
 export const ZOOM_MIN = 0.5;
 export const ZOOM_MAX = 2;
-const SPEEDS: Speed[] = [0.5, 1, 2];
 
 const clamp = (n: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, n));
 
@@ -133,11 +169,32 @@ export function initialBoardState(): BoardState & UiState {
     demoRunning: false,
     thinking: false,
     passesOnly: false,
+    replays: [],
+    replaysOpen: false,
+    activeReplay: null,
   };
 }
 
+const SPEED_KEY = 'boardbol.speed';
+const REPLAYS_KEY = 'boardbol.replays.v1';
+const isSpeed = (v: unknown): v is Speed => SPEEDS.includes(v as Speed);
+const isReplays = (v: unknown): v is ReplayEntry[] =>
+  Array.isArray(v) && v.every((e) => e && typeof e === 'object' && typeof e.id === 'string' && Array.isArray(e.steps));
+
+/** Save the list, dropping the oldest entries if the browser's storage is full. */
+function saveReplays(list: ReplayEntry[]): void {
+  for (let n = list.length; n >= 0; n -= 5) {
+    if (save(REPLAYS_KEY, list.slice(0, n))) return;
+  }
+}
+
+let replaySeq = 0;
+
 export const useBoard = create<BoardStore>()((set, get) => ({
   ...initialBoardState(),
+  // A teacher's chosen speed and past animations survive a reload.
+  speed: load(SPEED_KEY, 1 as Speed, isSpeed),
+  replays: load(REPLAYS_KEY, [] as ReplayEntry[], isReplays),
 
   setScene(scene, params, steps) {
     get().pushHistory();
@@ -149,7 +206,49 @@ export const useBoard = create<BoardStore>()((set, get) => ({
       playing: steps.length > 1,
       motion: 'forward',
       buildNonce: st.buildNonce + 1,
+      activeReplay: null,
     }));
+  },
+
+  addReplay(entry) {
+    replaySeq += 1;
+    const full: ReplayEntry = { ...entry, at: entry.at ?? Date.now(), id: `${Date.now().toString(36)}-${replaySeq}` };
+    const replays = [full, ...get().replays].slice(0, REPLAY_LIMIT);
+    set({ replays });
+    saveReplays(replays);
+  },
+
+  playReplay(id, from) {
+    const entry = get().replays.find((r) => r.id === id);
+    if (!entry) return;
+    get().pushHistory();
+    const last = Math.max(0, entry.steps.length - 1);
+    set((st) => ({
+      scene: entry.scene,
+      params: entry.params,
+      steps: entry.steps,
+      stepIndex: from === 'end' ? last : 0,
+      playing: from === 'start' && entry.steps.length > 1,
+      motion: from === 'end' ? 'instant' : 'forward',
+      buildNonce: st.buildNonce + 1,
+      pending: null,
+      activeReplay: id,
+    }));
+  },
+
+  removeReplay(id) {
+    const replays = get().replays.filter((r) => r.id !== id);
+    set({ replays });
+    saveReplays(replays);
+  },
+
+  clearReplays() {
+    set({ replays: [], activeReplay: null });
+    saveReplays([]);
+  },
+
+  toggleReplays(open) {
+    set((st) => ({ replaysOpen: open ?? !st.replaysOpen }));
   },
 
   setStep(index) {
@@ -216,16 +315,17 @@ export const useBoard = create<BoardStore>()((set, get) => ({
 
   setSpeed(speed) {
     set({ speed });
+    save(SPEED_KEY, speed);
   },
 
   slower() {
     const i = SPEEDS.indexOf(get().speed);
-    set({ speed: SPEEDS[Math.max(0, i - 1)] ?? 0.5 });
+    get().setSpeed(SPEEDS[Math.max(0, i - 1)] ?? 0.25);
   },
 
   faster() {
     const i = SPEEDS.indexOf(get().speed);
-    set({ speed: SPEEDS[Math.min(SPEEDS.length - 1, i + 1)] ?? 2 });
+    get().setSpeed(SPEEDS[Math.min(SPEEDS.length - 1, i + 1)] ?? 2);
   },
 
   setNarrate(on) {

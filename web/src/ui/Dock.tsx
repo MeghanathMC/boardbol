@@ -10,10 +10,12 @@ import {
   PauseIcon,
   PlayIcon,
   RedoIcon,
+  ReplaysIcon,
   StepBackIcon,
   StepForwardIcon,
   UndoIcon,
 } from './icons';
+import { SpeedControl } from './SpeedControl';
 
 interface DockProps {
   onMicToggle(): void;
@@ -64,7 +66,9 @@ export function Dock({ onMicToggle, onDemo }: DockProps) {
   const canRedo = useBoard((s) => s.future.length > 0);
   const cheatOpen = useBoard((s) => s.cheatSheetOpen);
   const demoRunning = useBoard((s) => s.demoRunning);
-  const { back, next, play, pause, undo, redo, clear, toggleCheatSheet } = useBoard.getState();
+  const replaysOpen = useBoard((s) => s.replaysOpen);
+  const replayCount = useBoard((s) => s.replays.length);
+  const { back, next, play, pause, undo, redo, clear, toggleCheatSheet, toggleReplays } = useBoard.getState();
 
   const micOn = mic !== 'off';
   const hasSteps = steps.length > 1;
@@ -101,6 +105,7 @@ export function Dock({ onMicToggle, onDemo }: DockProps) {
       >
         <StepForwardIcon size={18} />
       </DockButton>
+      <SpeedControl />
 
       <span className="dock-divider" aria-hidden="true" />
 
@@ -131,6 +136,9 @@ export function Dock({ onMicToggle, onDemo }: DockProps) {
 
       <DockButton tip={demoRunning ? t('dock.demoStop') : t('dock.demo')} onClick={onDemo} pressed={demoRunning}>
         <DemoIcon size={18} />
+      </DockButton>
+      <DockButton tip={t('dock.replays', { n: replayCount })} onClick={() => toggleReplays()} pressed={replaysOpen}>
+        <ReplaysIcon size={18} />
       </DockButton>
       <DockButton tip={t('dock.cheat')} onClick={() => toggleCheatSheet()} pressed={cheatOpen}>
         <CommandsIcon size={18} />

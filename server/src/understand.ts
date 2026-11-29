@@ -35,7 +35,7 @@ const ActionSchema = z.object({
     'atom',
   ]),
   algorithm: z.enum(['none', 'bubble', 'merge', 'bfs', 'dijkstra']),
-  control: z.enum(['none', 'play', 'pause', 'next', 'back', 'replay', 'slower', 'faster']),
+  control: z.enum(['none', 'play', 'pause', 'next', 'back', 'replay', 'slower', 'faster', 'earlier']),
   /** Array or list values, or the triangle's two legs. */
   values: z.array(z.number().int()),
   numbers: z.array(z.object({ name: z.enum(NUMBER_NAMES), value: z.number().int() })),
@@ -87,7 +87,7 @@ EVERYWHERE
 - History: "undo", "redo", "clear". Narration: action "explain" with the word explain "on" or "off".
 
 Rules:
-- Use the board state and history to resolve follow-ups: "add some numbers" fills the array on the board; "now search for 3" reuses the current search method; "now from B" reruns the graph algorithm from B; "try 60 degrees" relaunches with the same speed; "what about chlorine" draws chlorine; "do it again" is control replay.
+- Use the board state and history to resolve follow-ups: "add some numbers" fills the array on the board; "now search for 3" reuses the current search method; "now from B" reruns the graph algorithm from B; "try 60 degrees" relaunches with the same speed; "what about chlorine" draws chlorine; "do it again" is control replay; "show the previous one" / "the last one again" (the animation before this one) is control earlier.
 - One sentence may need several actions in order, for example "make an array 1 to 10 and search for 7" is a create then a run. At most 4.
 - Prefer acting with sensible defaults over asking. If the request is outside what the board can do (a tree, a stack, a pendulum, a molecule), return no actions and a one-line reply saying what it can draw, in the teacher's language.
 - reply is "" unless needed. Keep it under 20 words. Hinglish replies use Roman script and digits.

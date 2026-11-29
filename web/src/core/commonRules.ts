@@ -41,6 +41,12 @@ export const controlRules: CommandRule[] = [
     patterns: [anchored('clear|erase|wipe|reset|clean|start over|delete|new board')],
     toIntent: () => ({ action: 'clear', scene: null, params: {} }),
   },
+  // Before "replay"/"back": "the last one again" is the previous animation, not this one.
+  // Patterns see normalised text: "one" -> "1", "pichla" -> "back".
+  control(
+    'earlier',
+    '(?:show |go to )?(?:the )?(?:previous|last|earlier) (?:one|1)(?: again)?|(?:show )?the (?:one|1) before|back wala(?: dikhao)?|back dikhao|pehle wala(?: dikhao)?',
+  ),
   control(
     'replay',
     'replay|repeat|restart|again|play again|play it again|start again|run again|once more|from the start|from the beginning',

@@ -87,6 +87,17 @@ function applyControl(intent: Intent): void {
       s.setPassesOnly(false);
       say({ key: 'passesOff' }, intent);
       return;
+    case 'earlier': {
+      // The entry on the board now (picked from the list, or just drawn), then the one before it.
+      const here = s.activeReplay
+        ? s.replays.findIndex((r) => r.id === s.activeReplay)
+        : s.replays.findIndex((r) => r.steps === s.steps);
+      const target = s.replays[here + 1];
+      if (!target) return say({ key: 'noEarlier' }, intent);
+      s.playReplay(target.id, 'start');
+      say({ key: 'showingEarlier', vars: { label: target.label } }, intent);
+      return;
+    }
   }
 }
 
@@ -140,6 +151,18 @@ function applyScene(intent: Intent): void {
   // Until the first step's own reply arrives (e.g. a search result), echo the command.
   if (!steps[0]?.reply) say({ key: 'heard', vars: { text: understood(intent) } }, intent);
   board.setScene(def.id, params as Record<string, unknown>, steps);
+  // Remember it, so it can be shown again from the replay list without the model.
+  // Demo lines aren't the teacher's lesson, so they stay out of the list.
+  if (intent.source !== 'demo') {
+    board.addReplay({
+      scene: def.id,
+      domain: def.domain ?? null,
+      label: understood(intent),
+      said: intent.raw,
+      params: params as Record<string, unknown>,
+      steps,
+    });
+  }
 }
 
 export const pipeline = createPipeline({

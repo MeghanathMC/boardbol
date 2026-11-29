@@ -12,6 +12,7 @@ import { Banner } from './ui/Banner';
 import { Canvas } from './ui/Canvas';
 import { Captions } from './ui/Captions';
 import { CheatSheet } from './ui/CheatSheet';
+import { ReplaysPanel } from './ui/ReplaysPanel';
 import { Dock } from './ui/Dock';
 import { SceneView } from './ui/SceneView';
 import { StatusCluster } from './ui/StatusCluster';
@@ -101,6 +102,7 @@ export function App() {
       <ZoomPanel />
       <Captions />
       <CheatSheet />
+      <ReplaysPanel />
       <Banner onDemo={toggleDemo} />
       <Dock onMicToggle={toggleMic} onDemo={toggleDemo} />
     </>

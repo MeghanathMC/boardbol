@@ -24,6 +24,8 @@ export const hi: Partial<Record<string, string>> = {
   nextStep: 'Agla step',
   prevStep: 'Ek step peeche',
   replaying: 'Phir se chal raha hai',
+  showingEarlier: 'Phir se dikha rahe hain: {label}',
+  noEarlier: 'Isse pehle kuch nahi hai. Replays kholiye.',
   noSteps: 'Abhi chalane ko kuch nahi hai',
   undone: 'Wapas kar diya',
   redone: 'Phir se kar diya',

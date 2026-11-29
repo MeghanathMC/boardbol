@@ -53,14 +53,14 @@ describe('board store', () => {
     expect(s().stepIndex).toBe(0);
   });
 
-  it('slower and faster step through 0.5x, 1x, 2x and stop at the ends', () => {
+  it('slower and faster step through 0.25x … 2x and stop at the ends', () => {
     s().slower();
-    expect(s().speed).toBe(0.5);
+    expect(s().speed).toBe(0.75);
     s().slower();
-    expect(s().speed).toBe(0.5);
-    s().faster();
-    s().faster();
-    s().faster();
+    s().slower();
+    s().slower();
+    expect(s().speed).toBe(0.25);
+    for (let i = 0; i < 6; i++) s().faster();
     expect(s().speed).toBe(2);
   });
 

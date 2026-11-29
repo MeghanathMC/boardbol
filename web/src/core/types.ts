@@ -114,7 +114,9 @@ export type ControlKind =
   /** Play only the 'pass' steps (long sorts). */
   | 'passes'
   /** Play every step again. */
-  | 'detail';
+  | 'detail'
+  /** Show the animation before this one again, from the replay list. */
+  | 'earlier';
 
 export type Language = 'en' | 'hi' | 'mixed';
 
@@ -164,7 +166,10 @@ export interface CommandRule {
 // Board state (shape of the Zustand store's data)
 // ---------------------------------------------------------------------------
 
-export type Speed = 0.5 | 1 | 2;
+export type Speed = 0.25 | 0.5 | 0.75 | 1 | 1.5 | 2;
+
+/** Speeds the dock offers, slowest first; "slower"/"faster" step through them. */
+export const SPEEDS: readonly Speed[] = [0.25, 0.5, 0.75, 1, 1.5, 2];
 export type MicState = 'off' | 'listening' | 'heard' | 'error';
 export type ThemeChoice = 'light' | 'dark' | 'system';
 

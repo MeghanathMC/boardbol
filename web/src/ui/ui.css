@@ -298,6 +298,8 @@
   position: fixed;
   left: 50%;
   bottom: var(--edge);
+  /* Above side panels, so the speed picker is never covered. */
+  z-index: 6;
   transform: translateX(-50%);
   display: flex;
   align-items: center;
@@ -449,6 +451,217 @@
   text-decoration-color: var(--accent);
   text-decoration-thickness: 2px;
   text-underline-offset: 3px;
+}
+
+/* ---------- Speed ---------- */
+
+.speed-wrap {
+  position: relative;
+}
+
+.speed-button {
+  min-width: 44px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text);
+  font: 600 13px/1 var(--font);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.speed-button:hover {
+  background: var(--hover);
+}
+
+.speed-button.is-changed {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.speed-popover {
+  position: absolute;
+  bottom: calc(100% + 14px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: 268px;
+  padding: 12px;
+  z-index: 6;
+}
+
+.speed-title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.speed-options {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 4px;
+}
+
+.speed-option {
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  font: 600 12px/1 var(--font);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.speed-option:hover {
+  background: var(--hover);
+}
+
+.speed-option.is-on {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--panel);
+}
+
+.speed-hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+/* ---------- Replays ---------- */
+
+.replays {
+  position: fixed;
+  top: 68px;
+  right: var(--edge);
+  bottom: 88px;
+  width: min(340px, calc(100vw - 32px));
+  display: flex;
+  flex-direction: column;
+  padding: 12px 12px 10px;
+  z-index: 5;
+}
+
+.replays-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.replays-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.replays-sub,
+.replays-empty {
+  margin: 4px 0 10px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+
+.replays-empty {
+  margin-top: 16px;
+  font-size: 13px;
+}
+
+.replays-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0 2px 0 0;
+  list-style: none;
+  overflow-y: auto;
+  display: grid;
+  align-content: start;
+  gap: 8px;
+}
+
+.replay-row {
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  display: grid;
+  gap: 8px;
+}
+
+.replay-row.is-active {
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.replay-meta {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.replay-domain {
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.replay-label {
+  margin: 2px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.replay-said {
+  margin: 2px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.replay-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.replay-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 10px;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--panel);
+  font: 600 12px/1 var(--font);
+  cursor: pointer;
+}
+
+.replay-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.replay-remove {
+  margin-left: auto;
+  width: 28px;
+  height: 28px;
+}
+
+.replays-clear {
+  align-self: flex-start;
+  margin-top: 8px;
+  font-size: 12px;
 }
 
 /* ---------- Cheat sheet ---------- */

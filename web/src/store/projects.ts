@@ -30,7 +30,8 @@ interface ProjectData {
   board: Snapshot | null;
 }
 
-export type View = 'home' | 'board';
+/** landing: the public front page; home: the projects dashboard; board: one project. */
+export type View = 'landing' | 'home' | 'board';
 
 interface ProjectsState {
   projects: ProjectMeta[];
@@ -39,6 +40,9 @@ interface ProjectsState {
   create(title?: string): string;
   open(id: string): void;
   goHome(): void;
+  /** Open the dashboard from the landing page. */
+  showApp(): void;
+  showLanding(): void;
   rename(id: string, title: string): void;
   remove(id: string): void;
   /** The saved board of a project (for the card's preview). */
@@ -79,7 +83,7 @@ function migrate(): ProjectMeta[] {
 export const useProjects = create<ProjectsState>()((set, get) => ({
   projects: migrate().sort((a, b) => b.updatedAt - a.updatedAt),
   currentId: null,
-  view: 'home',
+  view: 'landing',
 
   create(title) {
     const id = newId();
@@ -108,6 +112,18 @@ export const useProjects = create<ProjectsState>()((set, get) => ({
     flush();
     useBoard.getState().leaveBoard();
     set({ currentId: null, view: 'home' });
+    setHash('#/app');
+  },
+
+  showApp() {
+    set({ view: 'home' });
+    setHash('#/app');
+  },
+
+  showLanding() {
+    if (get().currentId) flush();
+    useBoard.getState().leaveBoard();
+    set({ currentId: null, view: 'landing' });
     setHash('#/');
   },
 
@@ -174,16 +190,19 @@ useBoard.subscribe((s, prev) => {
   timer = globalThis.setTimeout(flush, 400);
 });
 
-/** "#/p/<id>" opens that project; anything else is home. Back/forward follow it. */
+/** "#/p/<id>" opens a project, "#/app" the dashboard, anything else the landing page. Back/forward follow it. */
 export function syncFromHash(): void {
   if (typeof window === 'undefined') return;
-  const m = /^#\/p\/([\w]+)$/.exec(window.location.hash);
+  const hash = window.location.hash;
+  const m = /^#\/p\/([\w]+)$/.exec(hash);
   const { currentId, view } = useProjects.getState();
   if (m && m[1] && useProjects.getState().projects.some((p) => p.id === m[1])) {
     if (currentId !== m[1] || view !== 'board') useProjects.getState().open(m[1]);
-  } else if (view !== 'home') {
-    flush();
-    useBoard.getState().leaveBoard();
-    useProjects.setState({ currentId: null, view: 'home' });
+    return;
   }
+  const want: View = hash === '#/app' || (m && m[1]) ? 'home' : 'landing';
+  if (view === want) return;
+  if (currentId) flush();
+  useBoard.getState().leaveBoard();
+  useProjects.setState({ currentId: null, view: want });
 }

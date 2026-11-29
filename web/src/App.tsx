@@ -7,6 +7,7 @@ import { WebTTS } from './providers/tts/webtts';
 import { useBoard } from './store/board';
 import { syncFromHash, useProjects } from './store/projects';
 import { Home } from './ui/Home';
+import { Landing } from './ui/Landing';
 import { pipeline } from './store/pipeline';
 import { configureReplies, narrateStep } from './store/replies';
 import { useTheme } from './theme/useTheme';
@@ -99,7 +100,7 @@ export function App() {
 
   // Leaving a board: the mic and the demo stop with it.
   useEffect(() => {
-    if (view !== 'home') return;
+    if (view === 'board') return;
     stopDemo();
     speech.stop();
     const s = useBoard.getState();
@@ -113,6 +114,7 @@ export function App() {
     else void runDemo();
   }, []);
 
+  if (view === 'landing') return <Landing resolvedTheme={resolvedTheme} />;
   if (view === 'home') return <Home resolvedTheme={resolvedTheme} />;
 
   return (

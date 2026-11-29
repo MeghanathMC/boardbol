@@ -166,7 +166,6 @@ const DOMAIN_ICON: Record<Domain, string> = { cs: '</>', maths: '△', physics: 
 export function Home({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) {
   const projects = useProjects((s) => s.projects);
   const create = useProjects((s) => s.create);
-  const ai = useBoard((s) => s.ai);
   const setTheme = useBoard((s) => s.setTheme);
   const sample = useSample();
   const [showAll, setShowAll] = useState(false);
@@ -182,27 +181,15 @@ export function Home({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) {
     void runDemo();
   };
 
-  const aiText =
-    ai.status === 'ready'
-      ? t('home.aiOn', { model: ai.provider === 'ollama' ? `${ai.model ?? ''} · ${t('home.local')}` : (ai.model ?? '') })
-      : ai.status === 'unknown'
-        ? null
-        : t('home.aiOff');
 
   return (
     <div className="home">
       <header className="home-top">
-        <div className="home-brand">
+        <button type="button" className="home-brand" onClick={() => useProjects.getState().showLanding()} aria-label={t('home.toLanding')}>
           <LogoMark size={28} />
           <span className="home-name">{t('appName')}</span>
-        </div>
+        </button>
         <div className="home-tools">
-          {aiText && (
-            <span className={`ai-chip ${ai.status === 'ready' ? 'is-on' : ''}`} title={ai.detail ?? undefined}>
-              <span className="status-dot" aria-hidden="true" />
-              {aiText}
-            </span>
-          )}
           <button type="button" className="icon-button" aria-label={resolvedTheme === 'light' ? t('theme.toDark') : t('theme.toLight')} onClick={() => setTheme(resolvedTheme === 'light' ? 'dark' : 'light')}>
             {resolvedTheme === 'light' ? <MoonIcon size={18} /> : <SunIcon size={18} />}
           </button>

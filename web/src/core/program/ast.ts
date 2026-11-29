@@ -21,7 +21,11 @@ export type Expr =
   | { k: 'index'; name: string; i: Expr }
   | { k: 'len'; name: string }
   | { k: 'arr'; items: Expr[] }
-  | { k: 'newArr'; size: Expr };
+  | { k: 'newArr'; size: Expr }
+  /** A function call: add(2, 3), fact(n - 1). */
+  | { k: 'call'; name: string; args: Expr[] };
+
+export type CallExpr = Extract<Expr, { k: 'call' }>;
 
 export type ValueType = 'int' | 'bool' | 'int[]';
 
@@ -39,10 +43,27 @@ export type Stmt =
   | { k: 'for'; id: number; init: Stmt | null; cond: Expr | null; update: Stmt | null; body: Stmt[] }
   | { k: 'forEach'; id: number; name: string; arr: string; body: Stmt[] }
   | { k: 'break'; id: number }
-  | { k: 'continue'; id: number };
+  | { k: 'continue'; id: number }
+  /** A call on its own line: greet(); printTotal(arr); */
+  | { k: 'callStmt'; id: number; call: CallExpr }
+  | { k: 'return'; id: number; value: Expr | null };
+
+export type ReturnType = 'int' | 'bool' | 'void';
+
+/** A function other than main. Parameters are ints, booleans or int arrays (passed by reference). */
+export interface FuncDef {
+  id: number;
+  name: string;
+  params: { name: string; type: ValueType }[];
+  ret: ReturnType;
+  body: Stmt[];
+}
 
 export interface Program {
+  /** main: the code that runs first. */
   body: Stmt[];
+  /** Functions main can call (shown above main). */
+  functions?: FuncDef[];
 }
 
 /** Which part of a statement is running, so the board can underline it (`i < 5` in a for line). */
@@ -98,7 +119,13 @@ export function eachStmt(body: Stmt[], fn: (s: Stmt) => void): void {
   }
 }
 
-/** Give every statement a fresh, unique id (after parsing or building from a template). */
+/** Every statement in main and in every function. */
+export function eachProgramStmt(p: Program, fn: (s: Stmt) => void): void {
+  for (const f of p.functions ?? []) eachStmt(f.body, fn);
+  eachStmt(p.body, fn);
+}
+
+/** Give every statement (and function) a fresh, unique id, after parsing or building from a template. */
 export function numberStmts(p: Program): Program {
   let id = 0;
   const walk = (body: Stmt[]): Stmt[] =>
@@ -120,7 +147,13 @@ export function numberStmts(p: Program): Program {
           return { ...s, id: me };
       }
     });
-  return { body: walk(p.body) };
+  const functions = (p.functions ?? []).map((f) => {
+    id += 1;
+    const me = id;
+    return { ...f, id: me, body: walk(f.body) };
+  });
+  const body = walk(p.body);
+  return functions.length ? { body, functions } : { body };
 }
 
 /** A problem with a program, with the line it's on (1-based) and a teacher-friendly reason. */
@@ -141,4 +174,6 @@ export const LIMITS = {
   lines: 40,
   /** Keep numbers readable in a box. */
   maxAbs: 1_000_000,
+  /** Calls inside calls before it counts as a stack overflow. */
+  callDepth: 12,
 } as const;

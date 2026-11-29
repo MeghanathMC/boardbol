@@ -3,7 +3,7 @@
  * (and which part of it) it shows, so the board can highlight the running
  * line in whichever language is on screen. Pure.
  */
-import { rangeOf, type Expr, type Lang, type Part, type Program, type Stmt, type ValueType } from './ast';
+import { rangeOf, type Expr, type FuncDef, type Lang, type Part, type Program, type Stmt, type ValueType } from './ast';
 
 export type SegKind = 'kw' | 'type' | 'num' | 'str' | 'name' | 'op' | 'punct' | 'fn';
 
@@ -44,6 +44,8 @@ export function exprText(e: Expr, lang: Lang, parentPrec = 0, rightSide = false)
       return lang === 'python' ? `[${e.items.map((x) => exprText(x, lang)).join(', ')}]` : `{${e.items.map((x) => exprText(x, lang)).join(', ')}}`;
     case 'newArr':
       return lang === 'python' ? `[0] * ${exprText(e.size, lang, 6)}` : lang === 'java' ? `new int[${exprText(e.size, lang)}]` : `{0}`;
+    case 'call':
+      return `${e.name}(${e.args.map((a) => exprText(a, lang)).join(', ')})`;
     case 'un': {
       const inner = exprText(e.e, lang, 7);
       return e.op === '!' ? (lang === 'python' ? `not ${inner}` : `!${inner}`) : `-${inner}`;
@@ -186,6 +188,12 @@ export function renderProgram(p: Program, lang: Lang): CodeLine[] {
       case 'continue':
         add(s.k + semi, indent, s.id);
         return;
+      case 'callStmt':
+        add(exprText(s.call, lang) + semi, indent, s.id);
+        return;
+      case 'return':
+        add(`return${s.value ? ` ${exprText(s.value, lang)}` : ''}${semi}`, indent, s.id);
+        return;
       case 'if':
         ifChain(s, indent, true);
         return;
@@ -250,6 +258,13 @@ export function renderProgram(p: Program, lang: Lang): CodeLine[] {
     }
   };
 
+  // Functions come first: C needs them defined before main, and it reads top-down in all three.
+  for (const f of p.functions ?? []) {
+    add(funcHead(f, lang), 0, f.id);
+    block(f.body, 1);
+    if (lang !== 'python') add('}', 0, f.id, 'end');
+    lines.push({ segs: [], indent: 0, stmt: null, part: 'head' });
+  }
   if (lang === 'python') {
     block(p.body, 0);
   } else {
@@ -258,6 +273,15 @@ export function renderProgram(p: Program, lang: Lang): CodeLine[] {
     add('}', 0, null);
   }
   return lines;
+}
+
+/** "int add(int a, int b) {", "static int add(int a, int b) {", "def add(a, b):". */
+function funcHead(f: FuncDef, lang: Lang): string {
+  if (lang === 'python') return `def ${f.name}(${f.params.map((p) => p.name).join(', ')}):`;
+  const param = (p: FuncDef['params'][number]) =>
+    p.type === 'int[]' ? (lang === 'java' ? `int[] ${p.name}` : `int ${p.name}[]`) : `${p.type === 'bool' ? (lang === 'java' ? 'boolean' : 'bool') : 'int'} ${p.name}`;
+  const ret = f.ret === 'bool' ? (lang === 'java' ? 'boolean' : 'bool') : f.ret;
+  return `${lang === 'java' ? 'static ' : ''}${ret} ${f.name}(${f.params.map(param).join(', ')}) {`;
 }
 
 /** The line showing a statement's part, falling back to its first line. -1 if not shown. */

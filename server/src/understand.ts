@@ -74,8 +74,9 @@ COMPUTER SCIENCE
 - Graph (weighted, undirected, nodes are capital letters): action "create", scene "graph" draws the built-in sample graph A-F, or a custom one from edges [{from, to, w}] (up to 8 nodes, positive integer weights). Run: action "run", scene "graph", algorithm "bfs" with the word start, or "dijkstra" with the words start and end (no end = distances to every node). If no graph is on the board, a run draws the sample graph first.
 
 - Code in memory (scene "code"): runs a short program line by line, showing each variable as a box in memory, every loop check (i < 5 → true/false) and the output. action "create" with the word template:
-  "count" (a for loop printing numbers from..to), "sum" (adds from..to in a for loop), "squares" (squares of from..to), "countdown" (a while loop counting down from the number from), "table" (multiplication table of the number value, up to the number to), "nested" (nested loops printing a star triangle, the number count = rows).
-  Use it for any request to show or explain a for loop, while loop, nested loop, loop counter, or how code runs in memory. Defaults 1 to 5; at most 12 rounds. Add the word lang "c", "java" or "python" only if the teacher names a language. "Show it in Python" when a program is on the board: action "edit", scene "code", the word lang. If no template fits, pick the closest and say so in reply.
+  "count" (a for loop printing numbers from..to), "sum" (adds from..to in a for loop), "squares" (squares of from..to), "countdown" (a while loop counting down from the number from), "table" (multiplication table of the number value, up to the number to), "nested" (nested loops printing a star triangle, the number count = rows),
+  "add" (a function add(a, b) called from main; values = the two numbers), "factorial" (recursive factorial of the number value, up to 7), "fibonacci" (recursive fibonacci of the number value, up to 6), "arraysum" (an array passed to a function total(arr, n); values = the array).
+  Use it for any request to show or explain a for loop, while loop, nested loop, loop counter, functions, function calls, parameters, return values, recursion, the call stack or stack frames, passing an array to a function, or how code runs in memory. The board shows each call as a new frame on the call stack. Defaults 1 to 5; at most 12 rounds. Add the word lang "c", "java" or "python" only if the teacher names a language. "Show it in Python" when a program is on the board: action "edit", scene "code", the word lang. If no template fits, pick the closest and say so in reply.
 
 MATHS
 - Right triangle / Pythagoras: action "create", scene "right_triangle", values = the two legs (1-12).
@@ -144,7 +145,7 @@ const SCENE_PARAMS: Record<Exclude<Action['scene'], 'none'>, readonly string[]> 
   right_triangle: ['sides'],
   projectile: ['speed', 'angle'],
   atom: ['element', 'z'],
-  code: ['template', 'lang', 'from', 'to', 'value', 'count'],
+  code: ['template', 'lang', 'from', 'to', 'value', 'count', 'values'],
 };
 
 const WORD_VALUES: Partial<Record<(typeof WORD_NAMES)[number], readonly string[]>> = {
@@ -153,7 +154,7 @@ const WORD_VALUES: Partial<Record<(typeof WORD_NAMES)[number], readonly string[]
   position: ['first', 'middle', 'last'],
   colour: ['red', 'green', 'blue', 'yellow', 'orange', 'purple', 'pink'],
   explain: ['on', 'off'],
-  template: ['count', 'sum', 'squares', 'countdown', 'table', 'nested'],
+  template: ['count', 'sum', 'squares', 'countdown', 'table', 'nested', 'add', 'factorial', 'fibonacci', 'arraysum'],
   lang: ['c', 'java', 'python'],
 };
 

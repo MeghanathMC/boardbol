@@ -225,7 +225,17 @@ function primary(s: Stream, lang: Lang): Expr {
       s.expect(')');
       return { k: 'len', name };
     }
-    if (s.is('(')) unsupported(t, lang);
+    if (s.is('(')) {
+      if (['scanf', 'input', 'Scanner', 'nextInt', 'gets', 'printf', 'print', 'malloc', 'pow', 'sqrt', 'Math', 'max', 'min', 'abs', 'range', 'str', 'int'].includes(v)) unsupported(t, lang);
+      s.next();
+      const args: Expr[] = [];
+      if (!s.is(')')) {
+        do args.push(parseExpr(s, lang));
+        while (s.eat(','));
+      }
+      s.expect(')');
+      return { k: 'call', name: v, args };
+    }
     if (['float', 'double', 'long', 'char', 'String', 'input', 'scanf', 'Scanner'].includes(v)) unsupported(t, lang);
     if (s.is('[')) {
       s.next();

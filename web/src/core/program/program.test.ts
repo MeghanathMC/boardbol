@@ -66,7 +66,8 @@ describe('parsing C, Java and Python into one program', () => {
     ['x = 10 / 3', 'python', 1, /use \/\//],
     ['n = int(input())', 'python', 1, /reading input/],
     ['for (int i = 0; i < 3; i++) {\n  sum += i;\n', 'java', 3, /closing \}/],
-    ['def f():\n    return 1', 'python', 1, /functions/],
+    ['def f():\n    def g():\n        return 1', 'python', 2, /functions inside functions/],
+    ['int x = 1;\nint main() {\n  return x;\n}', 'c', 1, /globals/],
     ['a, b = b, a', 'python', 1, /temp variable/],
     ['int x = 5\nint y = 6;', 'c', 2, /;/],
   ])('%j (%s) is refused with a pointed reason', (src, lang, line, reason) => {

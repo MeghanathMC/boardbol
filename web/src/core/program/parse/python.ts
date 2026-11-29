@@ -3,7 +3,7 @@
  * `for i in range(a, b, step)` becomes the same for loop C and Java use, so
  * one program can be shown in all three. Pure.
  */
-import { ProgramError, type AssignOp, type Expr, type Program, type Stmt, type ValueType } from '../ast';
+import { eachStmt, ProgramError, type AssignOp, type Expr, type FuncDef, type Program, type Stmt, type ValueType } from '../ast';
 import { fstringParts, lex, parseExpr, Stream } from './lex';
 
 interface Line {
@@ -34,19 +34,63 @@ export function parsePython(src: string): Program {
     lines.push({ indent: text.length - text.trimStart().length, text: text.trim(), no: i + 1 });
   });
   const declared = new Set<string>();
-  const ctx = { lines, pos: 0, declared };
+  const functions: FuncDef[] = [];
+  const ctx: Ctx = { lines, pos: 0, declared, functions, inDef: false };
   const body = suite(ctx, lines[0]?.indent ?? 0);
   if (ctx.pos < lines.length) {
     const l = lines[ctx.pos] as Line;
     throw new ProgramError(l.no, 'this line is indented more than the lines around it');
   }
-  return { body };
+  return functions.length ? { body, functions } : { body };
+}
+
+/** def name(a, b): — a function with its own memory; parameters used as arrays are int arrays. */
+function defStmt(c: Ctx, l: Line): null {
+  if (c.inDef) throw new ProgramError(l.no, 'functions inside functions aren\'t supported');
+  const m = /^def\s+([A-Za-z_]\w*)\s*\(([^)]*)\)\s*:$/.exec(l.text);
+  if (!m) throw new ProgramError(l.no, 'write a function like: def add(a, b):');
+  const name = m[1] as string;
+  if (c.functions.some((f) => f.name === name)) throw new ProgramError(l.no, `there are two functions called ${name}`);
+  const names = (m[2] as string).split(',').map((x) => x.trim()).filter(Boolean);
+  for (const n of names) if (!/^[A-Za-z_]\w*$/.test(n)) throw new ProgramError(l.no, `"${n}" can't be a parameter (no default values yet)`);
+  const inner: Ctx = { ...c, declared: new Set(names), inDef: true };
+  const body = child(inner, l);
+  c.pos = inner.pos;
+  const arrays = new Set<string>();
+  let returnsValue = false;
+  let returnsBool = true;
+  eachStmt(body, (st) => {
+    const scan = (e: Expr | null | undefined) => {
+      if (!e) return;
+      if ((e.k === 'index' || e.k === 'len') && names.includes(e.name)) arrays.add(e.name);
+      if (e.k === 'bin') { scan(e.l); scan(e.r); }
+      if (e.k === 'un') scan(e.e);
+      if (e.k === 'index') scan(e.i);
+      if (e.k === 'call') e.args.forEach(scan);
+    };
+    if (st.k === 'forEach' && names.includes(st.arr)) arrays.add(st.arr);
+    if (st.k === 'assign' && st.index && names.includes(st.name)) arrays.add(st.name);
+    if (st.k === 'return' && st.value) {
+      returnsValue = true;
+      if (typeOf(st.value) !== 'bool') returnsBool = false;
+    }
+    if (st.k === 'decl') scan(st.init);
+    if (st.k === 'assign') { scan(st.value); scan(st.index); }
+    if (st.k === 'print') st.parts.forEach(scan);
+    if (st.k === 'if' || st.k === 'while') scan(st.cond);
+    if (st.k === 'return') scan(st.value);
+    if (st.k === 'callStmt') scan(st.call);
+  });
+  c.functions.push({ id: id0, name, params: names.map((n) => ({ name: n, type: arrays.has(n) ? 'int[]' : 'int' })), ret: returnsValue ? (returnsBool ? 'bool' : 'int') : 'void', body });
+  return null;
 }
 
 interface Ctx {
   lines: Line[];
   pos: number;
   declared: Set<string>;
+  functions: FuncDef[];
+  inDef: boolean;
 }
 
 function suite(c: Ctx, indent: number): Stmt[] {
@@ -136,7 +180,10 @@ function statement(c: Ctx, l: Line): Stmt | null {
     case 'continue':
       return { k: word, id: id0 };
     case 'def':
-      throw new ProgramError(l.no, 'functions (def) aren\'t supported yet');
+      return defStmt(c, l);
+    case 'return':
+      if (!c.inDef) throw new ProgramError(l.no, 'return only works inside a function');
+      return { k: 'return', id: id0, value: text === 'return' ? null : exprOf(text.slice(6).trim(), l.no) };
     case 'import':
     case 'from':
       throw new ProgramError(l.no, 'imports aren\'t supported');
@@ -191,6 +238,11 @@ function statement(c: Ctx, l: Line): Stmt | null {
   }
   if (/^input\s*\(/.test(text) || /=\s*(?:int\()?\s*input\s*\(/.test(text)) throw new ProgramError(l.no, 'reading input isn\'t supported; give the variable a value instead, like n = 5');
   if (/^[A-Za-z_]\w*\s*,/.test(text) && text.includes('=')) throw new ProgramError(l.no, 'assigning two variables at once isn\'t supported; use a temp variable, like t = a');
+  // A call on its own line: greet(), show_all(marks)
+  if (/^[A-Za-z_]\w*\s*\(.*\)$/.test(text)) {
+    const call = exprOf(text, l.no);
+    if (call.k === 'call') return { k: 'callStmt', id: id0, call };
+  }
   // Assignment: x = e, x += e, a[i] = e
   const m = /^([A-Za-z_]\w*)\s*(?:\[(.+)\])?\s*(\/\/=|\+=|-=|\*=|%=|\/=|=)(?!=)\s*(.+)$/.exec(text);
   if (m) {

@@ -3,7 +3,7 @@
  * assignments read the same in both. Accepts a whole program (#include,
  * class, main) or just the lines inside main. Pure.
  */
-import { ProgramError, type AssignOp, type Expr, type Lang, type Program, type Stmt, type ValueType } from '../ast';
+import { ProgramError, type AssignOp, type Expr, type FuncDef, type Lang, type Program, type Stmt, type ValueType } from '../ast';
 import { concatParts, lex, parseExpr, Stream } from './lex';
 
 const ASSIGN_OPS = ['=', '+=', '-=', '*=', '/=', '%='];
@@ -17,42 +17,101 @@ function clean(src: string): string {
     .replace(/^[ \t]*(#include|#define|import|package|using)\b[^\n]*/gm, '');
 }
 
-/** Find the body of main (or a class's main) and return its tokens; a bare snippet is returned whole. */
-function bodyTokens(s: Stream): Stream {
-  const toks = s.toks;
-  const mainAt = toks.findIndex((t, i) => t.t === 'id' && t.v === 'main' && toks[i + 1]?.v === '(');
-  if (mainAt < 0) {
-    if (toks.some((t) => t.t === 'id' && t.v === 'class')) throw new ProgramError(1, 'a class needs a main method to run');
-    return s;
+const MODIFIERS = new Set(['public', 'private', 'protected', 'static', 'final', 'abstract']);
+
+/** At "int add(" / "void main(" / "static boolean isEven(": a function definition starts here. */
+function atFunction(s: Stream): boolean {
+  let n = 0;
+  if (!['int', 'void', 'bool', 'boolean'].includes(s.peek().v)) return false;
+  n += 1;
+  if (s.is('[', n) && s.is(']', n + 1)) n += 2;
+  return s.peek(n).t === 'id' && s.is('(', n + 1);
+}
+
+function params(s: Stream, fname: string): FuncDef['params'] {
+  const out: FuncDef['params'] = [];
+  s.expect('(');
+  if (s.eat('void') && s.is(')')) {
+    s.next();
+    return out;
   }
-  // Skip to the "{" after main(...), then take tokens up to its matching "}".
-  let i = mainAt;
-  while (i < toks.length && toks[i]?.v !== '{') i += 1;
-  if (i >= toks.length) throw new ProgramError(toks[mainAt]?.line ?? 1, 'main has no { body }');
-  let depth = 0;
-  const start = i + 1;
-  for (let j = i; j < toks.length; j += 1) {
-    const v = toks[j]?.v;
-    if (toks[j]?.t !== 'op') continue;
-    if (v === '{') depth += 1;
-    if (v === '}') depth -= 1;
-    if (depth === 0) {
-      const inner = toks.slice(start, j);
-      inner.push({ t: 'end', v: '', line: toks[j]?.line ?? 1 });
-      return new Stream(inner);
+  while (!s.is(')')) {
+    const line = s.line;
+    const t = s.next().v;
+    if (fname === 'main' && (t === 'String' || t === 'char')) {
+      // main(String[] args) / main(int argc, char *argv[]): ignored.
+      while (!s.is(')') && !s.is(',')) s.next();
+    } else {
+      let type: ValueType;
+      if (t === 'int') type = 'int';
+      else if (t === 'bool' || t === 'boolean') type = 'bool';
+      else throw new ProgramError(line, `parameters can be int, boolean or int arrays, not ${t}`);
+      if (s.is('[') && s.is(']', 1)) {
+        s.next();
+        s.next();
+        type = 'int[]';
+      }
+      const name = s.name('a parameter name');
+      if (s.is('[') && s.is(']', 1)) {
+        s.next();
+        s.next();
+        type = 'int[]';
+      }
+      if (fname !== 'main') out.push({ name, type });
     }
+    if (!s.eat(',')) break;
   }
-  throw new ProgramError(toks[mainAt]?.line ?? 1, 'main is missing its closing }');
+  s.expect(')');
+  return out;
 }
 
 export function parseCLike(src: string, lang: Exclude<Lang, 'python'> = 'java'): Program {
-  const s = bodyTokens(new Stream(lex(clean(src))));
-  const body: Stmt[] = [];
-  while (s.peek().t !== 'end') {
-    const st = statement(s, lang);
-    if (st) body.push(...st);
-  }
-  return { body };
+  const s = new Stream(lex(clean(src)));
+  const functions: FuncDef[] = [];
+  const loose: Stmt[] = [];
+  let main: Stmt[] | null = null;
+
+  const members = (inClass: boolean) => {
+    while (s.peek().t !== 'end' && !(inClass && s.is('}'))) {
+      while (MODIFIERS.has(s.peek().v) && s.peek().t === 'id') s.next();
+      if (s.is('class') || s.is('interface')) {
+        s.next();
+        s.name('a class name');
+        s.expect('{');
+        members(true);
+        s.expect('}');
+        continue;
+      }
+      if (atFunction(s)) {
+        const line = s.line;
+        const retTok = s.next().v;
+        if (s.is('[')) throw new ProgramError(line, 'functions that return an array aren\'t supported yet');
+        const name = s.next().v;
+        const ps = params(s, name);
+        if (!s.is('{')) throw new ProgramError(line, `${name}(...) needs a { body }`);
+        const body = block(s, lang);
+        if (name === 'main') main = body;
+        else {
+          if (functions.some((f) => f.name === name)) throw new ProgramError(line, `there are two functions called ${name}`);
+          functions.push({ id: id0, name, params: ps, ret: retTok === 'void' ? 'void' : retTok === 'int' ? 'int' : 'bool', body });
+        }
+        continue;
+      }
+      if (inClass) throw new ProgramError(s.line, 'inside a class, put the code in main or in a function');
+      const st = statement(s, lang);
+      if (st) loose.push(...st);
+    }
+  };
+  members(false);
+
+  let body: Stmt[];
+  if (main) {
+    if (loose.length) throw new ProgramError(1, 'variables outside main (globals) aren\'t supported; put them inside main');
+    body = main;
+  } else body = loose;
+  // `return 0;` at the end of main just ends the program.
+  body = body.filter((st) => !(st.k === 'return' && (!st.value || (st.value.k === 'num' && st.value.v === 0))));
+  return functions.length ? { body, functions } : { body };
 }
 
 const id0 = 0;
@@ -92,7 +151,7 @@ function declaration(s: Stream, lang: Lang): Stmt[] {
   do {
     const line = s.line;
     const name = s.name('a variable name');
-    if (s.is('(')) throw new ProgramError(line, 'functions aren\'t supported yet: put the code inside main');
+    if (s.is('(')) throw new ProgramError(line, 'define functions outside main, before it');
     let type: ValueType = t;
     let size: Expr | null = null;
     if (s.eat('[')) {
@@ -131,9 +190,15 @@ function simple(s: Stream, lang: Lang): Stmt {
     s.expect(']');
   }
   if (!index && (s.is('++') || s.is('--'))) return { k: 'incr', id: id0, name, delta: s.next().v === '++' ? 1 : -1 };
+  if (!index && s.is('(')) {
+    // A call on its own line: greet(); printAll(arr);
+    s.pos -= 1;
+    const call = parseExpr(s, lang);
+    if (call.k !== 'call') throw new ProgramError(line, `expected a call to ${name}(...)`);
+    return { k: 'callStmt', id: id0, call };
+  }
   const opTok = s.peek();
   if (!ASSIGN_OPS.includes(opTok.v)) {
-    if (s.is('(')) throw new ProgramError(line, `"${name}(...)" isn't supported yet`);
     throw new ProgramError(line, `expected = after ${name}`);
   }
   s.next();
@@ -230,10 +295,9 @@ function statement(s: Stream, lang: Lang): Stmt[] | null {
         return [{ k: t.v, id: id0 }];
       case 'return': {
         s.next();
-        // `return 0;` at the end of main just ends the program.
-        if (s.peek().t === 'num' && s.peek().v === '0') s.next();
+        const value = s.is(';') ? null : parseExpr(s, lang);
         s.expect(';');
-        return null;
+        return [{ k: 'return', id: id0, value }];
       }
       case 'printf': {
         s.next();
@@ -276,7 +340,7 @@ function statement(s: Stream, lang: Lang): Stmt[] | null {
     }
     if (NUMERIC_TYPES.includes(t.v)) throw new ProgramError(line, `only whole numbers (int) are supported, not ${t.v}`);
     if (['scanf', 'Scanner', 'gets', 'cin'].includes(t.v)) throw new ProgramError(line, `reading input isn't supported; give the variable a value instead, like int n = 5;`);
-    if (t.v === 'class' || t.v === 'public' || t.v === 'static' || t.v === 'void') throw new ProgramError(line, 'functions and classes aren\'t supported yet: put the code inside main');
+    if (t.v === 'class' || t.v === 'void') throw new ProgramError(line, 'define functions and classes outside main');
     if (typeAt(s)) {
       const ds = declaration(s, lang);
       s.expect(';');

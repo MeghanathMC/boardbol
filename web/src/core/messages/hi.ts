@@ -160,4 +160,8 @@ export const hi: Partial<Record<string, string>> = {
   'code.done': 'Program khatam.',
   'code.errBounds': '{name}[{index}] hai hi nahi: {name} mein boxes 0 se {last} tak hain. Program yahin ruk gaya.',
   'code.errSteps': '{n} steps ke baad roka: loop kabhi khatam nahi hota, condition kabhi false nahi hoti.',
+  'code.call': '{call} call hua: {name} ka naya frame stack ke upar aata hai, {params} ke saath. {caller} wait karta hai.',
+  'code.return': 'return {expr} → {calc} = {value}. {name} ka frame hat jaata hai aur {value} {caller} ko wapas milta hai.',
+  'code.returnPlain': 'return {value}. {name} ka frame hat jaata hai aur {value} {caller} ko wapas milta hai.',
+  'code.errDepth': '{max} se zyada calls ek ke andar ek: recursion kabhi nahi rukta. Asli computer mein ise stack overflow kehte hain.',
 };

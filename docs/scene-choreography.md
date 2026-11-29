@@ -163,3 +163,9 @@ Order for a `for` loop (C/Java): make the counter → check → body → update 
 
 Steps at the start of each round are `pass` steps, so "show only passes" jumps one round at a time. Built-in programs: count, sum, squares (a variable made and removed every round), countdown (`while`), multiplication table, nested loops (star triangle). Limits: 200 steps, 16 array cells, about 40 lines, 12 rounds for built-in programs.
 
+### Functions and the call stack
+
+The stack panel becomes **Call stack** as soon as a function is called. The running function's frame sits on top, outlined in the accent colour and marked RUNNING, with full variable boxes (narrower, four to a row, so the callers stay visible). Below it, each waiting frame is a strip with its label (`fact(3)`, `add(a=2, b=3)`) and its variables, marked WAITING; when they don't all fit, the nearest callers are shown with "+ N more frames below".
+
+A call: the arguments are worked out in the caller, a new frame slides in on top with the parameters as new boxes, and the caption says who waits. A return: the RETURN badge under the code shows `n * fact(n - 1) → 3 * 2 → 6`, the caption says where the value goes, and the next step shows the caller using it ("fact(3) gave back 6"). Arrays are passed by reference: the parameter's box holds the same address as the caller's variable, with the arrow to the one heap block. More than 12 nested calls stops with a stack-overflow step.
+

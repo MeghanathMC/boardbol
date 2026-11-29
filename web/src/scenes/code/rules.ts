@@ -21,7 +21,7 @@ function range(text: string): { from?: number; to?: number } {
 }
 
 /** A request, not talk about a loop ("this loop runs 5 times" draws nothing). */
-const ASK = '(?=.*\\b(?:show|explain|draw|make|create|demonstrate|run|visuali[sz]e|teach|write|how|give|start|dikhao|samjhao|batao|banao|chalao)\\b)';
+const ASK = '(?=.*\\b(?:show|explain|draw|make|create|demonstrate|run|visuali[sz]e|teach|write|how|give|start|call|dikhao|samjhao|batao|banao|chalao)\\b)';
 const LOOP_WORD = '(?:\\b(?:for|4)\\s+loops?\\b|\\bloops?\\b)';
 
 export const codeRules: CommandRule[] = [
@@ -34,6 +34,42 @@ export const codeRules: CommandRule[] = [
       new RegExp(`^${LANG}\\s+(?:mein|me|main)(?:\\s+(?:show|dikhao|likho|batao|karo|write))?$`),
     ],
     toIntent: (m) => ({ action: 'edit', scene: 'code', params: { lang: (m[1] ?? 'java') as 'c' | 'java' | 'python' } }),
+  },
+  {
+    // "factorial of 5 using recursion", "explain recursion", "show the call stack"
+    id: 'code.factorial',
+    patterns: [/\bfactorial\b/, new RegExp(`^${ASK}.*\\b(?:recursion|recursive|call\\s+stack|stack\\s+frames?)\\b`)],
+    toIntent: (_m, text) => {
+      const n = /\bfactorial\s+(?:of\s+)?(\d+)\b/.exec(text) ?? /\b(\d+)\s*(?:factorial|!)/.exec(text) ?? /\b(\d+)\b/.exec(text);
+      return { action: 'create', scene: 'code', params: { template: 'factorial', ...(n ? { value: Number(n[1]) } : {}), ...langOf(text) } };
+    },
+  },
+  {
+    // "fibonacci of 5", "fibonacci using recursion"
+    id: 'code.fibonacci',
+    patterns: [/\bfibonacci\b|\bfibo\b|\bfib\b/],
+    toIntent: (_m, text) => {
+      const n = /\b(\d+)\b/.exec(text);
+      return { action: 'create', scene: 'code', params: { template: 'fibonacci', ...(n ? { value: Number(n[1]) } : {}), ...langOf(text) } };
+    },
+  },
+  {
+    // "pass an array to a function", "function that adds up an array"
+    id: 'code.arraysum',
+    patterns: [/^(?=.*\b(?:functions?|methods?)\b)(?=.*\barrays?\b)/],
+    toIntent: (_m, text) => {
+      const nums = [...text.matchAll(/-?\d+/g)].map((m) => Number(m[0]));
+      return { action: 'create', scene: 'code', params: { template: 'arraysum', ...(nums.length >= 2 ? { values: nums.slice(0, 8) } : {}), ...langOf(text) } };
+    },
+  },
+  {
+    // "show how a function works", "function call", "function that adds 4 and 7"
+    id: 'code.add',
+    patterns: [new RegExp(`^${ASK}.*\\b(?:functions?|methods?)\\b`), /\bfunction\s+calls?\b/, /\bfunction\s+(?:that|to)\s+adds?\b/],
+    toIntent: (_m, text) => {
+      const nums = [...text.matchAll(/-?\d+/g)].map((m) => Number(m[0]));
+      return { action: 'create', scene: 'code', params: { template: 'add', ...(nums.length >= 2 ? { values: nums.slice(0, 2) } : {}), ...langOf(text) } };
+    },
   },
   {
     // "multiplication table of 7", "3 ka table"

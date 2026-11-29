@@ -34,7 +34,8 @@ const SEG_FILL: Record<SegKind, string> = {
 function CodePanel({ lines, frame, tm }: { lines: CodeLine[]; frame: ExecFrame; tm: Timing }) {
   const at = frame.at;
   const current = at ? lineOf(lines, at.stmt, at.part) : -1;
-  const panelH = STAGE_H - TOP - 12 - (frame.check ? 84 : 0);
+  // The badge space is always kept, so the code never changes size between steps.
+  const panelH = STAGE_H - TOP - 12 - 84;
   const gutter = 56;
   // As big as fits: limited by the number of lines and by the longest line.
   const longest = Math.max(...lines.map((l) => l.indent * 4 + l.segs.reduce((n, sg) => n + sg.text.length, 0)), 10);
@@ -87,6 +88,31 @@ function CodePanel({ lines, frame, tm }: { lines: CodeLine[]; frame: ExecFrame; 
 /** "i < 5 → 2 < 5 → true": the check a loop or if is making right now. */
 function CheckBadge({ frame, tm }: { frame: ExecFrame; tm: Timing }) {
   const c = frame.check;
+  const r = frame.returning;
+  if (!c && r) {
+    const y = STAGE_H - 12 - 72;
+    return (
+      <motion.g key={`ret-${r.text}-${r.value}`} initial={tm.animate ? { opacity: 0, y: 8 } : false} animate={{ opacity: 1, y: 0 }} transition={tm.t(0, 0.3)}>
+        <rect x={CODE_X} y={y} width={CODE_W} height={72} rx={14} strokeWidth={3} style={{ fill: 'var(--panel)', stroke: 'var(--accent)' }} />
+        <text x={CODE_X + 18} y={y + 28} style={{ fill: 'var(--muted)', fontSize: 15, fontWeight: 700, letterSpacing: 1 }}>
+          {t('code.returnBadge')}
+        </text>
+        <text x={CODE_X + 18} y={y + 56} style={{ fill: 'var(--text)', fontSize: 24, fontFamily: MONO, fontWeight: 600 }}>
+          {r.text !== r.value && (
+            <>
+              {r.text} <tspan style={{ fill: 'var(--muted)' }}>→</tspan>{' '}
+            </>
+          )}
+          {r.calc !== r.text && r.calc !== r.value && (
+            <>
+              {r.calc} <tspan style={{ fill: 'var(--muted)' }}>→</tspan>{' '}
+            </>
+          )}
+          <tspan style={{ fill: 'var(--accent)', fontWeight: 800 }}>{r.value}</tspan>
+        </text>
+      </motion.g>
+    );
+  }
   if (!c) return null;
   const y = STAGE_H - 12 - 72;
   const colour = c.result ? 'var(--found)' : 'var(--error)';
@@ -108,7 +134,7 @@ const BOX_W = 168;
 const BOX_H = 92;
 const GAP = 14;
 
-function VarBox({ v, x, y, tm }: { v: VarView; x: number; y: number; tm: Timing }) {
+function VarBox({ v, x, y, tm, w = BOX_W }: { v: VarView; x: number; y: number; tm: Timing; w?: number }) {
   const hot = v.changed || v.isNew;
   return (
     <motion.g
@@ -121,7 +147,7 @@ function VarBox({ v, x, y, tm }: { v: VarView; x: number; y: number; tm: Timing 
         {v.name}
         {v.type && <tspan style={{ fill: 'var(--muted)', fontSize: 15, fontWeight: 500 }}>{`  ${v.type}`}</tspan>}
       </text>
-      <rect width={BOX_W} height={BOX_H - 26} rx={10} strokeWidth={hot ? 4 : 2} style={{ fill: 'var(--panel)', stroke: hot ? 'var(--accent)' : 'var(--border)', transition: tm.css(0, 0.3, 'stroke') }} />
+      <rect width={w} height={BOX_H - 26} rx={10} strokeWidth={hot ? 4 : 2} style={{ fill: 'var(--panel)', stroke: hot ? 'var(--accent)' : 'var(--border)', transition: tm.css(0, 0.3, 'stroke') }} />
       {v.changed && v.prev !== null && (
         <text x={14} y={24} style={{ fill: 'var(--muted)', fontSize: 16, fontFamily: MONO, textDecoration: 'line-through' }}>
           {v.prev}
@@ -129,7 +155,7 @@ function VarBox({ v, x, y, tm }: { v: VarView; x: number; y: number; tm: Timing 
       )}
       <motion.text
         key={v.shown}
-        x={BOX_W / 2}
+        x={w / 2}
         y={(BOX_H - 26) / 2 + 11}
         textAnchor="middle"
         initial={tm.animate && v.changed ? { opacity: 0, scale: 1.5 } : false}
@@ -169,52 +195,103 @@ function HeapBlock({ h, x, y, tm }: { h: HeapView; x: number; y: number; tm: Tim
   );
 }
 
-function Memory({ frame, hasHeap, tm, frameName }: { frame: ExecFrame; hasHeap: boolean; tm: Timing; frameName: string }) {
-  const cols = Math.max(1, Math.floor((MEM_W - 40 + GAP) / (BOX_W + GAP)));
+function Memory({ frame, hasHeap, tm }: { frame: ExecFrame; hasHeap: boolean; tm: Timing }) {
+  const calls = frame.stack.length > 1;
+  // While a call runs, narrower boxes (four to a row) leave room for the frames waiting below.
+  const bw = calls ? 116 : BOX_W;
+  const cols = Math.max(1, Math.floor((MEM_W - 48 + GAP) / (bw + GAP)));
   const stackH = hasHeap ? 300 : 400;
   const heapY = TOP + stackH + 18;
   const heapH = hasHeap ? 132 : 0;
   const outY = TOP + stackH + 18 + (hasHeap ? heapH + 18 : 0);
   const outH = STAGE_H - 12 - outY;
-  const pos = (i: number) => ({ x: MEM_X + 20 + (i % cols) * (BOX_W + GAP), y: TOP + 74 + Math.floor(i / cols) * (BOX_H + 10) });
+  // The running function's frame sits on top; the frames waiting for it stack below.
+  const blockY = TOP + 44;
+  const slots = frame.vars.length + frame.removed.length;
+  const rows = Math.max(1, Math.ceil(slots / cols));
+  const activeH = 64 + rows * (BOX_H + 10) - 6;
+  const pos = (i: number) => ({ x: MEM_X + 26 + (i % cols) * (bw + GAP), y: blockY + 64 + Math.floor(i / cols) * (BOX_H + 10) });
   const varIndex = new Map(frame.vars.map((v, i) => [v.name, i]));
-  const blockY = (k: number) => heapY + 64 + k * 74;
+  const heapBlockY = (k: number) => heapY + 64 + k * 74;
+  const active = frame.stack[frame.stack.length - 1];
+  const waiting = frame.stack.slice(0, -1).reverse();
+  const stripTop = blockY + activeH + 10;
+  const fits = Math.max(0, Math.floor((TOP + stackH - 10 - stripTop) / 44));
+  // Too many to fit: show the nearest callers and a count for the rest (always at least the count).
+  const shownWaiting = waiting.length > fits ? waiting.slice(0, Math.max(0, fits - 1)) : waiting;
+  const hidden = waiting.length - shownWaiting.length;
 
   return (
     <g>
       {/* Stack */}
       <rect x={MEM_X} y={TOP} width={MEM_W} height={stackH} rx={14} strokeWidth={2} style={{ fill: 'var(--panel)', stroke: 'var(--border)' }} />
       <text x={MEM_X + 18} y={TOP + 30} style={{ fill: 'var(--muted)', fontSize: 16, fontWeight: 700, letterSpacing: 1 }}>
-        {t('code.stack').toUpperCase()}
+        {(calls ? t('code.stackTitle') : t('code.stack')).toUpperCase()}
       </text>
-      <text x={MEM_X + MEM_W - 18} y={TOP + 30} textAnchor="end" style={{ fill: 'var(--muted)', fontSize: 16, fontFamily: MONO }}>
-        {frameName}
-      </text>
-      {frame.vars.length === 0 && frame.removed.length === 0 && (
-        <text x={MEM_X + MEM_W / 2} y={TOP + stackH / 2} textAnchor="middle" style={{ fill: 'var(--muted)', fontSize: 20 }}>
-          {t('code.emptyStack')}
+      {calls && (
+        <text x={MEM_X + MEM_W - 18} y={TOP + 30} textAnchor="end" style={{ fill: 'var(--muted)', fontSize: 15 }}>
+          {t('code.depth', { n: frame.stack.length })}
         </text>
       )}
-      <AnimatePresence>
-        {frame.vars.map((v, i) => (
-          <VarBox key={v.name} v={v} {...pos(i)} tm={tm} />
-        ))}
-      </AnimatePresence>
-      {/* Just left memory: a ghost that fades, so the class sees it go. */}
-      {frame.removed.map((name, k) => {
-        const p = pos(frame.vars.length + k);
-        return (
-          <motion.g key={`gone-${name}`} initial={tm.animate ? { opacity: 1 } : false} animate={{ opacity: 0.7 }} transition={tm.t(0.2, 1)}>
-            <rect x={p.x} y={p.y} width={BOX_W} height={BOX_H - 26} rx={10} strokeWidth={3} strokeDasharray="8 6" style={{ fill: 'none', stroke: 'var(--error)' }} />
-            <text x={p.x + BOX_W / 2} y={p.y + 30} textAnchor="middle" style={{ fill: 'var(--error)', fontSize: 22, fontWeight: 700, fontFamily: MONO, textDecoration: 'line-through' }}>
-              {name}
-            </text>
-            <text x={p.x + BOX_W / 2} y={p.y + 54} textAnchor="middle" style={{ fill: 'var(--error)', fontSize: 15, fontWeight: 600 }}>
-              {t('code.removed')}
-            </text>
-          </motion.g>
-        );
-      })}
+      <motion.g
+        key={`frame-${frame.stack.length}-${active?.label ?? ''}`}
+        initial={tm.animate && (frame.event === 'call' || frame.event === 'start') ? { opacity: 0, y: -18 } : false}
+        animate={{ opacity: 1, y: 0 }}
+        transition={tm.t(0, 0.4)}
+      >
+        <rect x={MEM_X + 12} y={blockY} width={MEM_W - 24} height={activeH} rx={12} strokeWidth={calls ? 3 : 1.5} style={{ fill: 'none', stroke: calls ? 'var(--accent)' : 'var(--border)' }} />
+        <text x={MEM_X + 26} y={blockY + 24} style={{ fill: calls ? 'var(--accent)' : 'var(--muted)', fontSize: 17, fontWeight: 700, fontFamily: MONO }}>
+          {active?.label ?? ''}
+        </text>
+        {calls && (
+          <text x={MEM_X + MEM_W - 26} y={blockY + 24} textAnchor="end" style={{ fill: 'var(--accent)', fontSize: 14, fontWeight: 700, letterSpacing: 1 }}>
+            {t('code.running').toUpperCase()}
+          </text>
+        )}
+        {frame.vars.length === 0 && frame.removed.length === 0 && (
+          <text x={MEM_X + MEM_W / 2} y={blockY + 70} textAnchor="middle" style={{ fill: 'var(--muted)', fontSize: 18 }}>
+            {t('code.emptyStack')}
+          </text>
+        )}
+        <AnimatePresence>
+          {frame.vars.map((v, i) => (
+            <VarBox key={v.name} v={v} {...pos(i)} tm={tm} w={bw} />
+          ))}
+        </AnimatePresence>
+        {/* Just left memory: a ghost that fades, so the class sees it go. */}
+        {frame.removed.map((name, k) => {
+          const p = pos(frame.vars.length + k);
+          return (
+            <motion.g key={`gone-${name}`} initial={tm.animate ? { opacity: 1 } : false} animate={{ opacity: 0.7 }} transition={tm.t(0.2, 1)}>
+              <rect x={p.x} y={p.y} width={bw} height={BOX_H - 26} rx={10} strokeWidth={3} strokeDasharray="8 6" style={{ fill: 'none', stroke: 'var(--error)' }} />
+              <text x={p.x + bw / 2} y={p.y + 30} textAnchor="middle" style={{ fill: 'var(--error)', fontSize: 22, fontWeight: 700, fontFamily: MONO, textDecoration: 'line-through' }}>
+                {name}
+              </text>
+              <text x={p.x + bw / 2} y={p.y + 54} textAnchor="middle" style={{ fill: 'var(--error)', fontSize: 15, fontWeight: 600 }}>
+                {t('code.removed')}
+              </text>
+            </motion.g>
+          );
+        })}
+      </motion.g>
+      {/* Frames waiting for the call above them to come back. */}
+      {shownWaiting.map((f, k) => (
+        <g key={`wait-${frame.stack.length - 2 - k}`} opacity={1 - Math.min(0.45, k * 0.12)}>
+          <rect x={MEM_X + 12} y={stripTop + k * 44} width={MEM_W - 24} height={38} rx={10} strokeWidth={1.5} style={{ fill: 'none', stroke: 'var(--border)' }} />
+          <text x={MEM_X + 26} y={stripTop + k * 44 + 25} style={{ fill: 'var(--text)', fontSize: 16, fontWeight: 700, fontFamily: MONO }}>
+            {f.label}
+            <tspan style={{ fill: 'var(--muted)', fontWeight: 500 }}>{f.vars.length ? `   ${f.vars.map((v) => `${v.name} = ${v.shown}`).join('  ·  ')}` : ''}</tspan>
+          </text>
+          <text x={MEM_X + MEM_W - 26} y={stripTop + k * 44 + 25} textAnchor="end" style={{ fill: 'var(--muted)', fontSize: 13, fontWeight: 700, letterSpacing: 1 }}>
+            {t('code.waiting').toUpperCase()}
+          </text>
+        </g>
+      ))}
+      {hidden > 0 && (
+        <text x={MEM_X + 26} y={stripTop + shownWaiting.length * 44 + 22} style={{ fill: 'var(--muted)', fontSize: 15 }}>
+          {t('code.moreFrames', { n: hidden })}
+        </text>
+      )}
 
       {/* Heap */}
       {hasHeap && (
@@ -224,12 +301,13 @@ function Memory({ frame, hasHeap, tm, frameName }: { frame: ExecFrame; hasHeap: 
             {t('code.heap').toUpperCase()}
           </text>
           {frame.heap.map((h, k) => (
-            <HeapBlock key={h.addr} h={h} x={MEM_X + 20} y={blockY(k)} tm={tm} />
+            <HeapBlock key={h.addr} h={h} x={MEM_X + 20} y={heapBlockY(k)} tm={tm} />
           ))}
           {/* Arrows: the variable on the stack points to its block on the heap. */}
           {frame.heap.map((h, k) => {
             const vi = frame.vars.findIndex((v) => v.ref === h.addr);
             if (vi < 0 || !varIndex.size) return null;
+            const blockY = heapBlockY;
             const p = pos(vi);
             // Out of the box's left side, down the margin, into the block: never across other boxes.
             const x1 = p.x;
@@ -239,8 +317,8 @@ function Memory({ frame, hasHeap, tm, frameName }: { frame: ExecFrame; hasHeap: 
             const y2 = blockY(k) + 22;
             return (
               <g key={`ref-${h.addr}`}>
-                <circle cx={x1 + 10} cy={y1} r={5} style={{ fill: 'var(--accent)' }} />
-                <path d={`M ${x1 + 10} ${y1} H ${xm + 6} Q ${xm} ${y1} ${xm} ${y1 + 6} V ${y2 - 6} Q ${xm} ${y2} ${xm + 6} ${y2} H ${x2}`} fill="none" strokeWidth={3} style={{ stroke: 'var(--accent)' }} />
+                <circle cx={x1} cy={y1} r={5} style={{ fill: 'var(--accent)' }} />
+                <path d={`M ${x1} ${y1} H ${xm + 6} Q ${xm} ${y1} ${xm} ${y1 + 6} V ${y2 - 6} Q ${xm} ${y2} ${xm + 6} ${y2} H ${x2}`} fill="none" strokeWidth={3} style={{ stroke: 'var(--accent)' }} />
                 <polygon points={`${x2 + 2},${y2} ${x2 - 7},${y2 - 5} ${x2 - 7},${y2 + 5}`} style={{ fill: 'var(--accent)' }} />
               </g>
             );
@@ -298,7 +376,7 @@ export function CodeRenderer({ step, animate, speed }: RendererProps<CodeStepDat
     <g>
       <CodePanel lines={lines} frame={frame} tm={tm} />
       <CheckBadge frame={frame} tm={tm} />
-      <Memory frame={frame} hasHeap={hasHeap} tm={tm} frameName={lang === 'python' ? 'global' : 'main()'} />
+      <Memory frame={frame} hasHeap={hasHeap} tm={tm} />
     </g>
   );
 }

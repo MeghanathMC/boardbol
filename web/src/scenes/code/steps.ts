@@ -11,7 +11,7 @@ import { LANGS, ProgramError, type Lang, type Program } from '../../core/program
 import { runProgram, type ExecFrame } from '../../core/program/interpret';
 import { guessLang, parseProgram } from '../../core/program/parse';
 import type { BoardState, Step, Validation } from '../../core/types';
-import { buildTemplate, MAX_ROUNDS, rounds, TEMPLATE_IDS, type TemplateId } from './templates';
+import { buildTemplate, MAX_RECURSION, MAX_ROUNDS, rounds, TEMPLATE_IDS, type TemplateId } from './templates';
 
 export const codeSchema = z
   .object({
@@ -20,6 +20,7 @@ export const codeSchema = z
     to: z.number().int().optional(),
     value: z.number().int().optional(),
     count: z.number().int().optional(),
+    values: z.array(z.number().int()).max(12).optional(),
     /** Code a teacher typed or pasted, and the language it's in. */
     source: z.string().max(4000).optional(),
     srcLang: z.enum(['c', 'java', 'python']).optional(),
@@ -34,6 +35,7 @@ export interface CodeParams {
   to?: number;
   value?: number;
   count?: number;
+  values?: number[];
   source?: string;
   srcLang?: Lang;
   lang?: Lang;
@@ -63,6 +65,9 @@ function programFor(p: CodeParams, board: BoardState): Program | null {
 }
 
 export function validateCode(p: CodeParams, board: BoardState): Validation {
+  const maxN = p.template ? MAX_RECURSION[p.template] : undefined;
+  if (maxN !== undefined && (p.value ?? 4) > maxN) return { ok: false, errorKey: 'code.tooDeep', vars: { max: maxN } };
+  if (maxN !== undefined && (p.value ?? 4) < 0) return { ok: false, errorKey: 'code.tooDeep', vars: { max: maxN } };
   if (p.template && rounds(p.template, p) > MAX_ROUNDS) return { ok: false, errorKey: 'code.tooMany', vars: { max: MAX_ROUNDS } };
   if (p.template && rounds(p.template, p) < 0) return { ok: false, errorKey: 'code.tooMany', vars: { max: MAX_ROUNDS } };
   try {

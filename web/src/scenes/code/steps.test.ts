@@ -26,6 +26,10 @@ describe('templates: what each built-in program prints', () => {
     ['countdown', { from: 3 }, ['3', '2', '1', 'Go!']],
     ['table', { value: 7, to: 3 }, ['7 x 1 = 7', '7 x 2 = 14', '7 x 3 = 21']],
     ['nested', { count: 3 }, ['*', '**', '***']],
+    ['add', { values: [4, 7] }, ['result = 11']],
+    ['factorial', { value: 5 }, ['5! = 120']],
+    ['fibonacci', { value: 6 }, ['fib(6) = 8']],
+    ['arraysum', { values: [3, 5, 9] }, ['total = 17']],
   ] as const)('%s %j', (id, p, expected) => expect(out(id, p)).toEqual(expected));
 
   it('every template prints the same in C, Java and Python, and fits the frame limit', () => {
@@ -47,6 +51,14 @@ describe('templates: what each built-in program prints', () => {
 
 describe('voice rules', () => {
   it.each([
+    ['show how a function works', { template: 'add' }],
+    ['function that adds 4 and 7', { template: 'add', values: [4, 7] }],
+    ['factorial of 5 using recursion', { template: 'factorial', value: 5 }],
+    ['explain recursion', { template: 'factorial' }],
+    ['show the call stack', { template: 'factorial' }],
+    ['fibonacci of 5', { template: 'fibonacci', value: 5 }],
+    ['pass an array to a function', { template: 'arraysum' }],
+
     ['explain for loop from 1 to 5', { template: 'count', from: 1, to: 5 }],
     ['show me a for loop', { template: 'count' }],
     ['for loop from 0 to 4 in python', { template: 'count', from: 0, to: 4, lang: 'python' }],
@@ -85,6 +97,26 @@ describe('voice rules', () => {
 });
 
 describe('scene logic', () => {
+  it('recursion deeper than the board can show is refused with the limit', () => {
+    expect(validateCode({ template: 'factorial', value: 12 }, board())).toMatchObject({ ok: false, errorKey: 'code.tooDeep', vars: { max: 7 } });
+    expect(validateCode({ template: 'fibonacci', value: 6 }, board())).toEqual({ ok: true });
+  });
+
+  it('every function program fits in 200 steps at its largest size, in every language', () => {
+    for (const [id, value] of [['factorial', 7], ['fibonacci', 6], ['add', 0], ['arraysum', 0]] as const) {
+      for (const lang of ['c', 'java', 'python'] as const) {
+        const r = runProgram(buildTemplate(id, { value }), lang);
+        expect(r.error, `${id} ${lang}`).toBeNull();
+      }
+    }
+  });
+
+  it('the array program is real C: the length is passed in, not sizeof inside the function', () => {
+    const c = programText(buildTemplate('arraysum', {}), 'c');
+    expect(c).toContain('int total(int arr[], int n) {');
+    expect(c).toContain('total(marks, sizeof(marks) / sizeof(marks[0]))');
+  });
+
   it('too many rounds is refused with a hint', () => {
     expect(validateCode({ template: 'count', from: 1, to: 100 }, board())).toMatchObject({ ok: false, errorKey: 'code.tooMany' });
   });

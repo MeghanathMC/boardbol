@@ -9,7 +9,7 @@
  * truncates, Python's // floors.
  */
 import type { MessageKey, MessageVars } from '../types';
-import { LIMITS, rangeOf, type Expr, type Lang, type Part, type Program, type Stmt, type ValueType } from './ast';
+import { LIMITS, rangeOf, type CallExpr, type Expr, type FuncDef, type Lang, type Part, type Program, type Stmt, type ValueType } from './ast';
 import { exprText } from './render';
 
 export type Value = number | boolean;
@@ -52,6 +52,8 @@ export type FrameEvent =
   | 'print'
   | 'break'
   | 'continue'
+  | 'call'
+  | 'return'
   | 'done'
   | 'error';
 
@@ -63,10 +65,25 @@ export interface CheckView {
   result: boolean;
 }
 
+/** One function's memory on the call stack. */
+export interface StackView {
+  /** "main()", "global" (Python), or "fact(n=3)". */
+  label: string;
+  name: string;
+  vars: VarView[];
+  /** The frame running now (the top of the stack). */
+  active: boolean;
+}
+
 export interface ExecFrame {
   event: FrameEvent;
   at: { stmt: number; part: Part } | null;
+  /** Variables of the running function (the top frame). */
   vars: VarView[];
+  /** Every frame, main first, the running one last. */
+  stack: StackView[];
+  /** A value on its way back to the caller: "return 6". */
+  returning: { text: string; calc: string; value: string } | null;
   heap: HeapView[];
   output: string[];
   check: CheckView | null;
@@ -92,6 +109,14 @@ interface Slot {
   value: Value | null;
   ref: number | null;
   order: number;
+  /** This function made the array (it goes when the function ends); a parameter only points at it. */
+  owned?: boolean;
+}
+
+interface CallFrame {
+  name: string;
+  label: string;
+  scopes: Slot[][];
 }
 
 class RunError extends Error {
@@ -106,6 +131,9 @@ class RunError extends Error {
 class Break {}
 class Continue {}
 class TooLong {}
+class Return {
+  constructor(readonly value: Value | null) {}
+}
 
 const showValue = (v: Value | null, lang: Lang): string =>
   v === null ? '?' : typeof v === 'boolean' ? (lang === 'python' ? (v ? 'True' : 'False') : String(v)) : String(v);
@@ -114,7 +142,14 @@ const hex = (addr: number) => `0x${addr.toString(16).toUpperCase()}`;
 
 export function runProgram(program: Program, lang: Lang): RunResult {
   const blockScope = lang !== 'python';
-  const scopes: Slot[][] = [[]];
+  const mainLabel = lang === 'python' ? 'global' : 'main()';
+  const stack: CallFrame[] = [{ name: 'main', label: mainLabel, scopes: [[]] }];
+  const top = () => stack[stack.length - 1] as CallFrame;
+  const sc = () => top().scopes;
+  const funcs = new Map<string, FuncDef>((program.functions ?? []).map((f) => [f.name, f]));
+  // What each call expression gave back last time, for captions like "3 * 2 = 6".
+  const callResults = new Map<Expr, Value>();
+  let returning: ExecFrame['returning'] = null;
   const heap = new Map<number, { owner: string; cells: number[] }>();
   let nextAddr = 0x1a40;
   let order = 0;
@@ -129,8 +164,8 @@ export function runProgram(program: Program, lang: Lang): RunResult {
   let heapTouch: { addr: number; index: number; kind: 'read' | 'write' } | null = null;
 
   const find = (name: string): Slot | undefined => {
-    for (let i = scopes.length - 1; i >= 0; i -= 1) {
-      const s = (scopes[i] as Slot[]).find((x) => x.name === name);
+    for (let i = sc().length - 1; i >= 0; i -= 1) {
+      const s = (sc()[i] as Slot[]).find((x) => x.name === name);
       if (s) return s;
     }
     return undefined;
@@ -142,19 +177,26 @@ export function runProgram(program: Program, lang: Lang): RunResult {
 
   const emit = (event: FrameEvent, at: ExecFrame['at'], captionKey: MessageKey, captionVars: MessageVars = {}, check: CheckView | null = null, error = false) => {
     if (frames.length >= LIMITS.frames - 1 && event !== 'error' && event !== 'done') throw new TooLong();
-    const all = scopes.flat().sort((a, b) => a.order - b.order);
+    const view = (f: CallFrame, active: boolean): VarView[] =>
+      f.scopes
+        .flat()
+        .sort((a, b) => a.order - b.order)
+        .map((s) => ({
+          name: s.name,
+          type: typeLabel(s.type),
+          shown: s.ref !== null ? hex(s.ref) : showValue(s.value, lang),
+          ref: s.ref,
+          changed: active && changed.has(s.name),
+          prev: active ? (changed.get(s.name) ?? null) : null,
+          isNew: active && fresh.has(s.name),
+        }));
+    const stackView = stack.map((f, i) => ({ label: f.label, name: f.name, vars: view(f, i === stack.length - 1), active: i === stack.length - 1 }));
     frames.push({
       event,
       at,
-      vars: all.map((s) => ({
-        name: s.name,
-        type: typeLabel(s.type),
-        shown: s.ref !== null ? hex(s.ref) : showValue(s.value, lang),
-        ref: s.ref,
-        changed: changed.has(s.name),
-        prev: changed.get(s.name) ?? null,
-        isNew: fresh.has(s.name),
-      })),
+      vars: stackView[stackView.length - 1]?.vars ?? [],
+      stack: stackView,
+      returning,
       heap: [...heap.entries()].map(([addr, b]) => ({
         addr,
         owner: b.owner,
@@ -167,13 +209,14 @@ export function runProgram(program: Program, lang: Lang): RunResult {
       removed,
       captionKey,
       captionVars,
-      level: event === 'start' || event === 'done' || event === 'error' || loopDepth === 0 || ((event === 'loopCheck' || event === 'rangeNext' || event === 'item' || event === 'rangeEnd' || event === 'scopeEnd') && loopDepth <= 1) ? 'pass' : 'detail',
+      level: event === 'start' || event === 'done' || event === 'error' || event === 'call' || event === 'return' || loopDepth === 0 || ((event === 'loopCheck' || event === 'rangeNext' || event === 'item' || event === 'rangeEnd' || event === 'scopeEnd') && loopDepth <= 1) ? 'pass' : 'detail',
       error,
     });
     changed = new Map();
     fresh = new Set();
     removed = [];
     heapTouch = null;
+    returning = null;
   };
 
   const big = (v: number) => {
@@ -220,6 +263,11 @@ export function runProgram(program: Program, lang: Lang): RunResult {
       case 'arr':
       case 'newArr':
         throw new RunError('code.errArrayValue', { name: '[…]' });
+      case 'call': {
+        const v = callFunction(e);
+        if (v === null) throw new RunError('code.errVoidValue', { name: e.name });
+        return v;
+      }
       case 'un': {
         const v = evaluate(e.e);
         return e.op === '!' ? !truthy(v) : big(-num(v));
@@ -269,8 +317,13 @@ export function runProgram(program: Program, lang: Lang): RunResult {
 
   /** The expression with each variable replaced by its value: "sum + i" -> "3 + 2". */
   function withValues(e: Expr): string {
+    const touched = heapTouch;
     const sub = (x: Expr): Expr => {
       switch (x.k) {
+        case 'call': {
+          const v = callResults.get(x);
+          return v === undefined ? x : typeof v === 'boolean' ? { k: 'bool', v } : { k: 'num', v };
+        }
         case 'var': {
           const s = find(x.name);
           if (!s || s.ref !== null || s.value === null) return x;
@@ -278,7 +331,7 @@ export function runProgram(program: Program, lang: Lang): RunResult {
         }
         case 'index': {
           const s = find(x.name);
-          if (!s || s.ref === null) return x;
+          if (!s || s.ref === null || hasCall(x.i)) return x;
           try {
             const cells = heap.get(s.ref)?.cells ?? [];
             const iv = num(evaluate(x.i));
@@ -301,7 +354,9 @@ export function runProgram(program: Program, lang: Lang): RunResult {
           return x;
       }
     };
-    return exprText(sub(e), lang);
+    const text = exprText(sub(e), lang);
+    heapTouch = touched;
+    return text;
   }
 
   const shownOf = (s: Slot) => (s.ref !== null ? hex(s.ref) : showValue(s.value, lang));
@@ -312,7 +367,7 @@ export function runProgram(program: Program, lang: Lang): RunResult {
   };
 
   function declare(st: Extract<Stmt, { k: 'decl' }>, at: ExecFrame['at']) {
-    const scope = scopes[scopes.length - 1] as Slot[];
+    const scope = sc()[sc().length - 1] as Slot[];
     // Python: assigning again to an existing name just changes it.
     const existing = lang === 'python' ? find(st.name) : scope.find((x) => x.name === st.name);
     if (existing && lang !== 'python') throw new RunError('code.errRedeclared', { name: st.name });
@@ -329,7 +384,7 @@ export function runProgram(program: Program, lang: Lang): RunResult {
       const addr = nextAddr;
       nextAddr += 0x40;
       heap.set(addr, { owner: st.name, cells });
-      const slot: Slot = existing ?? { name: st.name, type: 'int[]', value: null, ref: null, order: order++ };
+      const slot: Slot = existing ?? { name: st.name, type: 'int[]', value: null, ref: null, order: order++, owned: true };
       if (!existing) scope.push(slot);
       slot.ref = addr;
       fresh.add(st.name);
@@ -337,16 +392,19 @@ export function runProgram(program: Program, lang: Lang): RunResult {
       return;
     }
     const value = st.init ? evaluate(st.init) : null;
+    // Worked out after the value, so a call shows what it gave back.
+    withValuesBefore = st.init ? withValues(st.init) : '';
+    const fromCall = st.init?.k === 'call';
     if (existing) {
       if (value !== null) setVar(existing, value);
-      emit('assign', at, 'code.assign', { target: st.name, expr: st.init ? exprText(st.init, lang) : '', calc: st.init ? withValuesBefore : '', value: shownOf(existing) });
+      emit('assign', at, fromCall ? 'code.assignCall' : 'code.assign', { target: st.name, expr: st.init ? exprText(st.init, lang) : '', calc: st.init ? withValuesBefore : '', value: shownOf(existing) });
       return;
     }
     const slot: Slot = { name: st.name, type: st.type, value: value === null ? null : st.type === 'bool' ? truthy(value) : value, ref: null, order: order++ };
     scope.push(slot);
     fresh.add(st.name);
     if (value === null) emit('decl', at, 'code.declEmpty', { name: st.name, type: typeLabel(st.type) });
-    else emit('decl', at, st.init && st.init.k !== 'num' && st.init.k !== 'bool' ? 'code.declCalc' : 'code.decl', { name: st.name, value: shownOf(slot), expr: st.init ? exprText(st.init, lang) : '', calc: withValuesBefore });
+    else emit('decl', at, fromCall ? 'code.declCall' : st.init && st.init.k !== 'num' && st.init.k !== 'bool' ? 'code.declCalc' : 'code.decl', { name: st.name, value: shownOf(slot), expr: st.init ? exprText(st.init, lang) : '', calc: withValuesBefore });
   }
 
   // The substituted text has to be taken before the assignment changes the values.
@@ -358,7 +416,6 @@ export function runProgram(program: Program, lang: Lang): RunResult {
     executing = at;
     switch (st.k) {
       case 'decl': {
-        withValuesBefore = st.init && st.type !== 'int[]' ? withValues(st.init) : '';
         declare(st, at);
         return;
       }
@@ -368,8 +425,8 @@ export function runProgram(program: Program, lang: Lang): RunResult {
         const sym = st.op === '=' ? null : (st.op.slice(0, -1) as '+' | '-' | '*' | '/' | '%');
         const target: Expr = st.index ? { k: 'index', name: st.name, i: st.index } : { k: 'var', name: st.name };
         const full: Expr = sym ? { k: 'bin', op: sym, l: target, r: st.value } : st.value;
-        const calc = withValues(full);
         const v = evaluate(full);
+        const calc = withValues(full);
         const targetText = st.index ? `${st.name}[${exprText(st.index, lang)}]` : st.name;
         if (st.index) {
           const { slot, block } = arrayOf(st.name);
@@ -382,7 +439,7 @@ export function runProgram(program: Program, lang: Lang): RunResult {
         if (s.ref !== null) throw new RunError('code.errArrayValue', { name: st.name });
         setVar(s, v);
         const opText = lang === 'python' && st.op === '/=' ? '//=' : st.op;
-        emit('assign', at, sym ? 'code.assignOp' : full.k === 'num' || full.k === 'bool' ? 'code.assignPlain' : 'code.assign', {
+        emit('assign', at, sym ? 'code.assignOp' : full.k === 'call' ? 'code.assignCall' : full.k === 'num' || full.k === 'bool' ? 'code.assignPlain' : 'code.assign', {
           target: targetText,
           op: opText,
           expr: exprText(full, lang),
@@ -414,6 +471,23 @@ export function runProgram(program: Program, lang: Lang): RunResult {
         emit('print', at, 'code.print', { text: text.replace(/\n/g, ' ') || ' ' });
         return;
       }
+      case 'callStmt':
+        callFunction(st.call);
+        return;
+      case 'return': {
+        const v = st.value ? evaluate(st.value) : null;
+        const calc = st.value ? withValues(st.value) : '';
+        const text = st.value ? exprText(st.value, lang) : '';
+        const caller = stack[stack.length - 2];
+        if (v !== null) returning = { text, calc, value: showValue(v, lang) };
+        emit(
+          'return',
+          at,
+          !caller ? 'code.returnMain' : v === null ? 'code.returnVoid' : st.value && (st.value.k === 'num' || st.value.k === 'bool' || st.value.k === 'var') ? 'code.returnPlain' : 'code.return',
+          { name: top().name, expr: text, calc, value: v === null ? '' : showValue(v, lang), caller: caller?.label ?? '' },
+        );
+        throw new Return(v);
+      }
       case 'break':
         emit('break', at, 'code.break');
         throw new Break();
@@ -433,8 +507,8 @@ export function runProgram(program: Program, lang: Lang): RunResult {
         let first = true;
         try {
           for (;;) {
-            const sub = withValues(st.cond);
             const result = truthy(evaluate(st.cond));
+            const sub = withValues(st.cond);
             const check = { text: exprText(st.cond, lang), sub, result };
             emit('loopCheck', { stmt: st.id, part: 'head' }, result ? (first ? 'code.checkTrueFirst' : 'code.checkTrue') : 'code.checkFalse', { cond: check.text, sub }, check);
             first = false;
@@ -454,11 +528,11 @@ export function runProgram(program: Program, lang: Lang): RunResult {
       case 'forEach': {
         const { slot, block } = arrayOf(st.arr);
         loopDepth += 1;
-        if (blockScope) scopes.push([]);
+        if (blockScope) sc().push([]);
         try {
           for (let k = 0; k < block.cells.length; k += 1) {
             const v = block.cells[k] as number;
-            const scope = scopes[scopes.length - 1] as Slot[];
+            const scope = sc()[sc().length - 1] as Slot[];
             const s = find(st.name);
             if (s && (lang === 'python' || scope.includes(s))) setVar(s, v);
             else {
@@ -484,7 +558,7 @@ export function runProgram(program: Program, lang: Lang): RunResult {
       case 'for': {
         const range = lang === 'python' ? rangeOf(st) : null;
         if (range) return pythonRange(st, range);
-        if (blockScope) scopes.push([]);
+        if (blockScope) sc().push([]);
         if (st.init) exec(st.init, { stmt: st.id, part: 'init' });
         loopDepth += 1;
         let first = true;
@@ -492,8 +566,8 @@ export function runProgram(program: Program, lang: Lang): RunResult {
           for (;;) {
             if (st.cond) {
               executing = { stmt: st.id, part: 'cond' };
-              const sub = withValues(st.cond);
               const result = truthy(evaluate(st.cond));
+              const sub = withValues(st.cond);
               const check = { text: exprText(st.cond, lang), sub, result };
               emit('loopCheck', { stmt: st.id, part: 'cond' }, result ? (first ? 'code.checkTrueFirst' : 'code.checkTrue') : 'code.checkFalse', { cond: check.text, sub }, check);
               if (!result) break;
@@ -534,7 +608,7 @@ export function runProgram(program: Program, lang: Lang): RunResult {
         const s = find(r.name);
         if (s) setVar(s, v);
         else {
-          (scopes[scopes.length - 1] as Slot[]).push({ name: r.name, type: 'int', value: v, ref: null, order: order++ });
+          (sc()[sc().length - 1] as Slot[]).push({ name: r.name, type: 'int', value: v, ref: null, order: order++ });
           fresh.add(r.name);
         }
         emit('rangeNext', { stmt: st.id, part: 'init' }, 'code.rangeNext', { name: r.name, value: v });
@@ -552,23 +626,76 @@ export function runProgram(program: Program, lang: Lang): RunResult {
     emit('rangeEnd', { stmt: st.id, part: 'cond' }, s ? 'code.rangeEnd' : 'code.rangeEndNone', { name: r.name, value: s ? shownOf(s) : '' });
   }
 
+  /**
+   * Call a function: work out the arguments here, push a new frame with the
+   * parameters, run the body, and come back with the returned value (null
+   * for a void function). Arrays are passed by reference: the parameter
+   * holds the same address, so both frames point at one block on the heap.
+   */
+  function callFunction(c: CallExpr): Value | null {
+    const f = funcs.get(c.name);
+    if (!f) throw new RunError('code.errUnknownFn', { name: c.name });
+    if (c.args.length !== f.params.length) throw new RunError('code.errArgs', { name: f.name, n: f.params.length, m: c.args.length });
+    if (stack.length > LIMITS.callDepth) throw new RunError('code.errDepth', { max: LIMITS.callDepth });
+    const args = f.params.map((p, i) => {
+      const a = c.args[i] as Expr;
+      if (p.type === 'int[]') {
+        if (a.k !== 'var') throw new RunError('code.errArgArray', { name: p.name });
+        return { ref: arrayOf(a.name).slot.ref as number, value: null };
+      }
+      return { ref: null, value: evaluate(a) };
+    });
+    const shownArg = (a: { ref: number | null; value: Value | null }) => (a.ref !== null ? hex(a.ref) : showValue(a.value, lang));
+    const caller = top();
+    const label = `${f.name}(${f.params.map((p, i) => (f.params.length === 1 ? shownArg(args[i] as { ref: number | null; value: Value | null }) : `${p.name}=${shownArg(args[i] as { ref: number | null; value: Value | null })}`)).join(', ')})`;
+    const frame: CallFrame = { name: f.name, label, scopes: [[]] };
+    stack.push(frame);
+    f.params.forEach((p, i) => {
+      const a = args[i] as { ref: number | null; value: Value | null };
+      (frame.scopes[0] as Slot[]).push({ name: p.name, type: p.type, value: a.value, ref: a.ref, order: order++ });
+      fresh.add(p.name);
+    });
+    const params = f.params.map((p, i) => `${p.name} = ${shownArg(args[i] as { ref: number | null; value: Value | null })}`).join(', ');
+    emit('call', { stmt: f.id, part: 'head' }, params ? 'code.call' : 'code.callNoArgs', { call: `${f.name}(${args.map(shownArg).join(', ')})`, name: f.name, params, caller: caller.label });
+    const savedLoop = loopDepth;
+    loopDepth = 0;
+    let result: Value | null = null;
+    try {
+      runBlock(f.body);
+      if (f.ret !== 'void') throw new RunError('code.errNoReturn', { name: f.name });
+      emit('return', { stmt: f.id, part: 'end' }, 'code.returnVoid', { name: f.name, caller: caller.label, expr: '', calc: '', value: '' });
+    } catch (x) {
+      if (x instanceof Return) result = x.value;
+      else if (x instanceof Break || x instanceof Continue) throw new RunError('code.errBreak', {});
+      else throw x;
+    } finally {
+      loopDepth = savedLoop;
+    }
+    if (f.ret !== 'void' && result === null) throw new RunError('code.errNoReturn', { name: f.name });
+    // The frame leaves the stack, with any array this call made.
+    for (const s of frame.scopes.flat()) if (s.ref !== null && s.owned) heap.delete(s.ref);
+    stack.pop();
+    if (result !== null) callResults.set(c, result);
+    return result;
+  }
+
   function closeScope(at: ExecFrame['at'], announce: boolean) {
-    const gone = scopes.pop() ?? [];
+    const gone = sc().pop() ?? [];
     if (!gone.length) return;
-    for (const s of gone) if (s.ref !== null) heap.delete(s.ref);
+    for (const s of gone) if (s.ref !== null && s.owned) heap.delete(s.ref);
     removed = gone.map((s) => s.name);
     if (announce) emit('scopeEnd', at, 'code.scopeEnd', { names: removed.join(', '), lang: lang === 'c' ? 'C' : 'Java' });
   }
 
   function runBlock(body: Stmt[]) {
-    if (blockScope) scopes.push([]);
+    if (blockScope) sc().push([]);
     try {
       for (const st of body) exec(st);
     } finally {
       // Variables made inside a { } block leave quietly when it ends.
       if (blockScope) {
-        const gone = scopes.pop() ?? [];
-        for (const s of gone) if (s.ref !== null) heap.delete(s.ref);
+        const gone = sc().pop() ?? [];
+        for (const s of gone) if (s.ref !== null && s.owned) heap.delete(s.ref);
         if (gone.length) removed = [...removed, ...gone.map((s) => s.name)];
       }
     }
@@ -577,10 +704,14 @@ export function runProgram(program: Program, lang: Lang): RunResult {
   let error: string | null = null;
   emit('start', null, 'code.start', { lang: lang === 'c' ? 'C' : lang === 'java' ? 'Java' : 'Python' });
   try {
-    for (const st of program.body) exec(st);
+    try {
+      for (const st of program.body) exec(st);
+    } catch (x) {
+      // `return` in main ends the program early.
+      if (!(x instanceof Return)) throw x;
+    }
     emit('done', null, 'code.done', { lines: outputLines().length });
   } catch (x) {
-    // Unwind scopes left open by the error, keeping what the class saw.
     if (x instanceof TooLong) {
       error = 'too long';
       emit('error', frames[frames.length - 1]?.at ?? null, 'code.errSteps', { n: LIMITS.frames }, null, true);
@@ -598,7 +729,21 @@ export function runProgram(program: Program, lang: Lang): RunResult {
   }
 
   const finals: RunResult['finals'] = {};
-  for (const s of scopes.flat()) finals[s.name] = s.ref !== null ? [...(heap.get(s.ref)?.cells ?? [])] : (s.value ?? 0);
+  for (const s of (stack[0] as CallFrame).scopes.flat()) finals[s.name] = s.ref !== null ? [...(heap.get(s.ref)?.cells ?? [])] : (s.value ?? 0);
   return { frames, output: outputLines(), finals, error };
 }
 
+function hasCall(e: Expr): boolean {
+  switch (e.k) {
+    case 'call':
+      return true;
+    case 'bin':
+      return hasCall(e.l) || hasCall(e.r);
+    case 'un':
+      return hasCall(e.e);
+    case 'index':
+      return hasCall(e.i);
+    default:
+      return false;
+  }
+}

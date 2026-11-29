@@ -3,10 +3,13 @@
  * one from a sentence ("sum of 1 to 10 using a for loop"), so the most common
  * requests need no AI and start instantly. Pure.
  */
-import { numberStmts, type Expr, type Program, type Stmt } from '../../core/program/ast';
+import { numberStmts, type Expr, type FuncDef, type Program, type Stmt } from '../../core/program/ast';
 
-export type TemplateId = 'count' | 'sum' | 'squares' | 'countdown' | 'table' | 'nested';
-export const TEMPLATE_IDS: readonly TemplateId[] = ['count', 'sum', 'squares', 'countdown', 'table', 'nested'];
+export type TemplateId = 'count' | 'sum' | 'squares' | 'countdown' | 'table' | 'nested' | 'add' | 'factorial' | 'fibonacci' | 'arraysum';
+export const TEMPLATE_IDS: readonly TemplateId[] = ['count', 'sum', 'squares', 'countdown', 'table', 'nested', 'add', 'factorial', 'fibonacci', 'arraysum'];
+
+/** Largest n for the recursive programs, so the call stack fits the board. */
+export const MAX_RECURSION: Partial<Record<TemplateId, number>> = { factorial: 7, fibonacci: 6 };
 
 export interface TemplateParams {
   from?: number;
@@ -15,6 +18,8 @@ export interface TemplateParams {
   value?: number;
   /** Rows of the nested-loop triangle. */
   count?: number;
+  /** Numbers for add(a, b), or the array passed to total(arr). */
+  values?: number[];
 }
 
 /** Rounds of a loop that still fit comfortably on the board. */
@@ -39,6 +44,8 @@ const forUp = (name: string, from: Expr, to: Expr, body: Stmt[]): Stmt => ({
 export function rounds(id: TemplateId, p: TemplateParams): number {
   const r = resolveNumbers(id, p);
   if (id === 'nested') return (r.count * (r.count + 1)) / 2;
+  if (id === 'add' || id === 'factorial' || id === 'fibonacci') return 1;
+  if (id === 'arraysum') return (p.values ?? [4, 9, 2]).length;
   if (id === 'countdown') return Math.max(0, r.from);
   if (id === 'table') return Math.max(0, r.to);
   return Math.max(0, r.to - r.from + 1);
@@ -47,12 +54,18 @@ export function rounds(id: TemplateId, p: TemplateParams): number {
 /** Defaults: 1 to 5, a countdown from 5, the table of 3 up to 5, 3 rows. */
 export function resolveNumbers(id: TemplateId, p: TemplateParams): Required<TemplateParams> {
   const from = p.from ?? (id === 'countdown' ? 5 : 1);
-  return { from, to: p.to ?? 5, value: p.value ?? 3, count: p.count ?? 3 };
+  const value = p.value ?? (id === 'factorial' || id === 'fibonacci' ? 4 : 3);
+  return { from, to: p.to ?? 5, value, count: p.count ?? 3, values: p.values ?? [] };
 }
 
+const call = (name: string, args: Expr[]): Extract<Expr, { k: 'call' }> => ({ k: 'call', name, args });
+const ret = (value: Expr): Stmt => ({ k: 'return', id: 0, value });
+const fn = (name: string, params: FuncDef['params'], r: FuncDef['ret'], body: Stmt[]): FuncDef => ({ id: 0, name, params, ret: r, body });
+
 export function buildTemplate(id: TemplateId, p: TemplateParams): Program {
-  const { from, to, value, count } = resolveNumbers(id, p);
+  const { from, to, value, count, values } = resolveNumbers(id, p);
   let body: Stmt[];
+  let functions: FuncDef[] = [];
   switch (id) {
     case 'count':
       body = [forUp('i', n(from), n(to), [print([v('i')])])];
@@ -77,6 +90,54 @@ export function buildTemplate(id: TemplateId, p: TemplateParams): Program {
     case 'nested':
       body = [forUp('row', n(1), n(count), [forUp('star', n(1), v('row'), [print([s('*')], false)]), print([], true)])];
       break;
+    case 'add': {
+      const [a = 2, b = 3] = values;
+      functions = [fn('add', [{ name: 'a', type: 'int' }, { name: 'b', type: 'int' }], 'int', [decl('sum', bin('+', v('a'), v('b'))), ret(v('sum'))])];
+      body = [decl('result', call('add', [n(a), n(b)])), print([s('result = '), v('result')])];
+      break;
+    }
+    case 'factorial':
+      functions = [
+        fn('fact', [{ name: 'n', type: 'int' }], 'int', [
+          { k: 'if', id: 0, cond: bin('<=', v('n'), n(1)), then: [ret(n(1))], else: null },
+          ret(bin('*', v('n'), call('fact', [bin('-', v('n'), n(1))]))),
+        ]),
+      ];
+      body = [decl('result', call('fact', [n(value)])), print([s(`${value}! = `), v('result')])];
+      break;
+    case 'fibonacci':
+      functions = [
+        fn('fib', [{ name: 'n', type: 'int' }], 'int', [
+          { k: 'if', id: 0, cond: bin('<=', v('n'), n(1)), then: [ret(v('n'))], else: null },
+          ret(bin('+', call('fib', [bin('-', v('n'), n(1))]), call('fib', [bin('-', v('n'), n(2))]))),
+        ]),
+      ];
+      body = [decl('result', call('fib', [n(value)])), print([s(`fib(${value}) = `), v('result')])];
+      break;
+    case 'arraysum': {
+      const nums = values.length ? values : [4, 9, 2];
+      // The length goes in as well: in C an array passed to a function loses its size.
+      functions = [
+        fn('total', [{ name: 'arr', type: 'int[]' }, { name: 'n', type: 'int' }], 'int', [
+          decl('s', n(0)),
+          {
+            k: 'for',
+            id: 0,
+            init: decl('i', n(0)),
+            cond: bin('<', v('i'), v('n')),
+            update: { k: 'incr', id: 0, name: 'i', delta: 1 },
+            body: [{ k: 'assign', id: 0, name: 's', index: null, op: '+=', value: { k: 'index', name: 'arr', i: v('i') } }],
+          },
+          ret(v('s')),
+        ]),
+      ];
+      body = [
+        { k: 'decl', id: 0, type: 'int[]', name: 'marks', init: { k: 'arr', items: nums.map(n) } },
+        decl('t', call('total', [v('marks'), { k: 'len', name: 'marks' }])),
+        print([s('total = '), v('t')]),
+      ];
+      break;
+    }
   }
-  return numberStmts({ body });
+  return numberStmts(functions.length ? { body, functions } : { body });
 }

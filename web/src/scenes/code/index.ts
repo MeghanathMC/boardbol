@@ -13,5 +13,5 @@ export const codeScene: SceneDefinition<CodeParams, CodeStepData> = {
   buildSteps: (p) => buildCodeSteps(p),
   Renderer: CodeRenderer,
   rules: codeRules,
-  examples: ['explain for loop from 1 to 5', 'sum of 1 to 10 using a for loop', 'while loop countdown from 5', 'multiplication table of 3', 'nested loop', 'show it in Python'],
+  examples: ['explain for loop from 1 to 5', 'sum of 1 to 10 using a for loop', 'while loop countdown from 5', 'multiplication table of 3', 'nested loop', 'show how a function works', 'factorial of 4 using recursion', 'fibonacci of 5', 'pass an array to a function', 'show it in Python'],
 };

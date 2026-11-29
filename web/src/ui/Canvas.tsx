@@ -1,10 +1,14 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { t } from '../core/messages';
 import { useBoard } from '../store/board';
+import { runSaid } from '../store/pipeline';
 
 import { STAGE_H, STAGE_W } from '../scenes/shared/stage';
 
 const DOT_SPACING = 20;
+
+/** Click instead of speaking: handy when the mic isn't on yet. */
+const TRY = ['for loop from 1 to 5', 'factorial of 4 using recursion', 'make an array of 6 elements, 3 to 8', 'throw a ball at 45 degrees'];
 const WHEEL_ZOOM_STEP = 0.0015;
 
 interface CanvasProps {
@@ -57,9 +61,17 @@ export function Canvas({ children }: CanvasProps) {
       </div>
 
       {scene === null && (
-        <div className="canvas-empty" aria-hidden="true">
+        <div className="canvas-empty">
           <p className="canvas-empty-title">{t('emptyHint')}</p>
           <p className="canvas-empty-sub">{t('emptySubHint')}</p>
+          <div className="canvas-try" role="group" aria-label={t('emptyTry')}>
+            <span className="canvas-try-label">{t('emptyTry')}</span>
+            {TRY.map((said) => (
+              <button key={said} type="button" className="try-chip" onClick={() => runSaid([said])}>
+                “{said}”
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </div>

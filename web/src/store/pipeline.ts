@@ -3,6 +3,7 @@
  * an Intent into store changes and captions.
  */
 import { normalize } from '../core/normalize';
+import { parse } from '../core/parser';
 import { createPipeline } from '../core/pipeline';
 import { fixVocab } from '../core/vocab';
 import { stripWake } from '../core/wake';
@@ -164,6 +165,17 @@ function applyScene(intent: Intent): void {
       params: params as Record<string, unknown>,
       steps,
     });
+  }
+}
+
+/**
+ * Run sentences a teacher would say through the rules only (no model): used by
+ * the home page's examples, so they start instantly and work offline.
+ */
+export function runSaid(lines: string[]): void {
+  for (const line of lines) {
+    const r = parse([{ transcript: line, confidence: 1 }], ALL_RULES);
+    if (r.kind === 'intent') pipeline.dispatch({ ...r.intent, addressed: true });
   }
 }
 

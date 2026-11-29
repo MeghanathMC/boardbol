@@ -5,6 +5,8 @@ import { fetchAiInfo } from './providers/llm/understandClient';
 import { WebSpeechProvider } from './providers/speech/webspeech';
 import { WebTTS } from './providers/tts/webtts';
 import { useBoard } from './store/board';
+import { syncFromHash, useProjects } from './store/projects';
+import { Home } from './ui/Home';
 import { pipeline } from './store/pipeline';
 import { configureReplies, narrateStep } from './store/replies';
 import { useTheme } from './theme/useTheme';
@@ -27,6 +29,14 @@ export function App() {
   const resolvedTheme = useTheme(theme);
   const speech = useMemo(() => new WebSpeechProvider(), []);
   usePlayer({ onStep: narrateStep });
+  const view = useProjects((s) => s.view);
+
+  // "#/p/<id>" opens a board; back and forward move between home and boards.
+  useEffect(() => {
+    syncFromHash();
+    window.addEventListener('popstate', syncFromHash);
+    return () => window.removeEventListener('popstate', syncFromHash);
+  }, []);
 
   useEffect(() => {
     configureReplies({ tts: new WebTTS() });
@@ -87,11 +97,23 @@ export function App() {
     }
   }, [speech]);
 
+  // Leaving a board: the mic and the demo stop with it.
+  useEffect(() => {
+    if (view !== 'home') return;
+    stopDemo();
+    speech.stop();
+    const s = useBoard.getState();
+    if (s.mic !== 'off') s.setMic('off');
+    s.setInterim('');
+  }, [view, speech]);
+
   // Demo button: start the scripted flow, or stop it if it is playing.
   const toggleDemo = useCallback(() => {
     if (useBoard.getState().demoRunning) stopDemo();
     else void runDemo();
   }, []);
+
+  if (view === 'home') return <Home resolvedTheme={resolvedTheme} />;
 
   return (
     <>

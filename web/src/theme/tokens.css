@@ -30,6 +30,12 @@
   --c-purple: #ddd6fe;
   --c-pink: #fbcfe8;
 
+  /* Subject colours (home cards and chips) */
+  --d-cs: #7c5cfc;
+  --d-maths: #2563eb;
+  --d-physics: #ea580c;
+  --d-chemistry: #059669;
+
   /* Derived, non-colour tokens */
   --accent-contrast: #ffffff;
   --on-fill: #18181b;
@@ -71,6 +77,10 @@
     --c-purple: #4c1d95;
     --c-pink: #831843;
     --on-fill: #f4f4f5;
+    --d-cs: #9b85ff;
+    --d-maths: #60a5fa;
+    --d-physics: #fb923c;
+    --d-chemistry: #34d399;
   }
 }
 
@@ -100,6 +110,10 @@
   --c-purple: #4c1d95;
   --c-pink: #831843;
   --on-fill: #f4f4f5;
+  --d-cs: #9b85ff;
+  --d-maths: #60a5fa;
+  --d-physics: #fb923c;
+  --d-chemistry: #34d399;
 }
 
 *,

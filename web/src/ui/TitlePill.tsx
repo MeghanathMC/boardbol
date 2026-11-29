@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { t } from '../core/messages';
 import { getScene } from '../scenes/registry';
 import { useBoard } from '../store/board';
+import { useProjects } from '../store/projects';
 import { LogoMark } from './icons';
 
 /** Top left: logo, board title (click to rename), current scene name. */
@@ -20,7 +21,14 @@ export function TitlePill() {
 
   return (
     <div className="panel title-pill">
-      <LogoMark />
+      <button type="button" className="home-button" onClick={() => useProjects.getState().goHome()} aria-label={t('home.back')} data-tip={t('home.back')}>
+        <span className="home-button-logo">
+          <LogoMark />
+        </span>
+        <span className="home-button-back" aria-hidden="true">
+          ←
+        </span>
+      </button>
       {editing ? (
         <input
           className="title-input"

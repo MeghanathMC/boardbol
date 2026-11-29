@@ -125,6 +125,10 @@ export interface BoardActions {
   removeReplay(id: string): void;
   clearReplays(): void;
   toggleReplays(open?: boolean): void;
+  /** Show a project: its title, its replays and the board as it was left (finished drawing). */
+  resetForProject(p: { title: string; replays: ReplayEntry[]; board: Snapshot | null }): void;
+  /** Going home: stop playing and close the side panels. */
+  leaveBoard(): void;
 }
 
 export type BoardStore = BoardState & UiState & BoardActions;
@@ -182,17 +186,8 @@ export function initialBoardState(): BoardState & UiState {
 const SPEED_KEY = 'boardbol.speed';
 const CODE_LANG_KEY = 'boardbol.codeLang';
 const isCodeLang = (v: unknown): v is BoardState['codeLang'] => v === 'c' || v === 'java' || v === 'python';
-const REPLAYS_KEY = 'boardbol.replays.v1';
 const isSpeed = (v: unknown): v is Speed => SPEEDS.includes(v as Speed);
-const isReplays = (v: unknown): v is ReplayEntry[] =>
-  Array.isArray(v) && v.every((e) => e && typeof e === 'object' && typeof e.id === 'string' && Array.isArray(e.steps));
 
-/** Save the list, dropping the oldest entries if the browser's storage is full. */
-function saveReplays(list: ReplayEntry[]): void {
-  for (let n = list.length; n >= 0; n -= 5) {
-    if (save(REPLAYS_KEY, list.slice(0, n))) return;
-  }
-}
 
 let replaySeq = 0;
 
@@ -201,7 +196,6 @@ export const useBoard = create<BoardStore>()((set, get) => ({
   // A teacher's chosen speed and past animations survive a reload.
   speed: load(SPEED_KEY, 1 as Speed, isSpeed),
   codeLang: load(CODE_LANG_KEY, 'java' as BoardState['codeLang'], isCodeLang),
-  replays: load(REPLAYS_KEY, [] as ReplayEntry[], isReplays),
 
   setScene(scene, params, steps) {
     get().pushHistory();
@@ -220,9 +214,7 @@ export const useBoard = create<BoardStore>()((set, get) => ({
   addReplay(entry) {
     replaySeq += 1;
     const full: ReplayEntry = { ...entry, at: entry.at ?? Date.now(), id: `${Date.now().toString(36)}-${replaySeq}` };
-    const replays = [full, ...get().replays].slice(0, REPLAY_LIMIT);
-    set({ replays });
-    saveReplays(replays);
+    set({ replays: [full, ...get().replays].slice(0, REPLAY_LIMIT) });
   },
 
   playReplay(id, from) {
@@ -244,14 +236,38 @@ export const useBoard = create<BoardStore>()((set, get) => ({
   },
 
   removeReplay(id) {
-    const replays = get().replays.filter((r) => r.id !== id);
-    set({ replays });
-    saveReplays(replays);
+    set({ replays: get().replays.filter((r) => r.id !== id) });
   },
 
   clearReplays() {
     set({ replays: [], activeReplay: null });
-    saveReplays([]);
+  },
+
+  resetForProject({ title, replays, board }) {
+    set((st) => ({
+      title,
+      replays,
+      scene: board?.scene ?? null,
+      params: board?.params ?? {},
+      steps: board?.steps ?? [],
+      stepIndex: board ? Math.min(board.stepIndex, Math.max(0, board.steps.length - 1)) : 0,
+      playing: false,
+      motion: 'instant',
+      buildNonce: st.buildNonce + 1,
+      history: [],
+      future: [],
+      pending: null,
+      activeReplay: null,
+      caption: { interim: '', reply: null },
+      replaysOpen: false,
+      codeEditorOpen: false,
+      cheatSheetOpen: false,
+      zoom: 1,
+    }));
+  },
+
+  leaveBoard() {
+    set({ playing: false, replaysOpen: false, codeEditorOpen: false, cheatSheetOpen: false, caption: { interim: '', reply: null }, pending: null });
   },
 
   toggleReplays(open) {

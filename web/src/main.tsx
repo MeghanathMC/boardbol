@@ -5,6 +5,7 @@ import { loadThemeChoice } from './theme/useTheme';
 import { useBoard } from './store/board';
 import './theme/tokens.css';
 import './ui/ui.css';
+import './ui/home.css';
 
 useBoard.getState().setTheme(loadThemeChoice());
 

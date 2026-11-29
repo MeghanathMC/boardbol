@@ -18,7 +18,7 @@ cd boardbol
 docker compose up --build
 ```
 
-Open **http://localhost:3000** in **Chrome or Edge**, allow the microphone, then press the mic button (or the spacebar) and say a command.
+Open **http://localhost:3000** in **Chrome or Edge**. The home page lists your projects: press **New project** (or pick an example in any subject), allow the microphone, then press the mic button (or the spacebar) and say a command. Each project keeps its own Replays and the last thing drawn, saved in this browser; the logo on a board takes you back home.
 
 No `.env` file and no keys are needed. For natural speech, copy `.env.example` to `.env` and add one API key (Claude, OpenAI or Gemini) or point BoardBol at an open model running on your computer ([Ollama](#run-with-open-source-models-ollama)):
 

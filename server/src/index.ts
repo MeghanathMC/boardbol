@@ -7,6 +7,7 @@ import { chooseProvider, createProvider, readValue } from './llm/config.js';
 import { ProviderHttpError } from './llm/http.js';
 import { OllamaProvider } from './llm/ollama.js';
 import { attachSarvamStt, DEFAULT_SARVAM_STT_MODE, DEFAULT_SARVAM_STT_MODEL } from './stt/sarvam.js';
+import { DEFAULT_SARVAM_TTS_MODEL, DEFAULT_SARVAM_TTS_SPEAKER, MAX_TTS_CHARS, sarvamSpeak } from './tts/sarvam.js';
 import { SYSTEM, understand, type UnderstandRequest } from './understand.js';
 
 const PORT = Number(process.env.PORT ?? 3000);
@@ -112,6 +113,34 @@ app.post('/api/understand', async (req, res) => {
       ollamaCheck = null;
       res.status(502).json({ error: 'llm unavailable' });
     }
+  }
+});
+
+// BoardBol's voice by Sarvam: MP3 for one caption or reply. Without a key the
+// browser uses the laptop's own voice.
+const ttsOptions = {
+  apiKey: SARVAM_API_KEY,
+  model: readValue(process.env, 'SARVAM_TTS_MODEL') || DEFAULT_SARVAM_TTS_MODEL,
+  speaker: readValue(process.env, 'SARVAM_TTS_SPEAKER') || DEFAULT_SARVAM_TTS_SPEAKER,
+};
+app.post('/api/tts', async (req, res) => {
+  const body = req.body as { text?: unknown; lang?: unknown } | undefined;
+  const text = typeof body?.text === 'string' ? body.text : '';
+  if (!text.trim() || text.length > MAX_TTS_CHARS) {
+    res.status(400).json({ error: 'text required (up to 600 characters)' });
+    return;
+  }
+  if (!SARVAM_API_KEY) {
+    res.status(404).json({ error: 'key not set' });
+    return;
+  }
+  try {
+    const audio = await sarvamSpeak(ttsOptions, text, body?.lang === 'hi-IN' ? 'hi-IN' : 'en-IN');
+    res.set({ 'content-type': 'audio/mpeg', 'cache-control': 'private, max-age=86400' }).send(audio);
+  } catch (err) {
+    const status = err instanceof ProviderHttpError ? err.status : 0;
+    if (status) console.warn(`[boardbol] /api/tts: Sarvam ${status}`);
+    res.status(status === 403 || status === 401 ? 502 : status === 429 || status === 402 ? 503 : 502).json({ error: 'voice unavailable' });
   }
 });
 

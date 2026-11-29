@@ -3,7 +3,7 @@ import { runDemo, stopDemo } from './demo/runDemo';
 import { usePlayer } from './player/usePlayer';
 import { fetchAiInfo } from './providers/llm/understandClient';
 import { AutoSpeechProvider } from './providers/speech/auto';
-import { WebTTS } from './providers/tts/webtts';
+import { AutoTTS } from './providers/tts/sarvam';
 import { useBoard } from './store/board';
 import { syncFromHash, useProjects } from './store/projects';
 import { Home } from './ui/Home';
@@ -30,6 +30,15 @@ export function App() {
   const resolvedTheme = useTheme(theme);
   // Sarvam when the server has a key (any browser); the browser's own recogniser otherwise.
   const speech = useMemo(() => new AutoSpeechProvider(() => useBoard.getState().ai.sarvam === true), []);
+  // BoardBol's voice: Sarvam's natural Indian voice with a key, the laptop's otherwise.
+  const voice = useMemo(
+    () =>
+      new AutoTTS(
+        () => useBoard.getState().ai.sarvam === true,
+        () => useBoard.getState().lastLanguage,
+      ),
+    [],
+  );
   usePlayer({ onStep: narrateStep });
   const view = useProjects((s) => s.view);
 
@@ -41,9 +50,9 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    configureReplies({ tts: new WebTTS() });
+    configureReplies({ tts: voice });
     void fetchAiInfo().then((ai) => useBoard.getState().setAi(ai));
-  }, []);
+  }, [voice]);
 
   // Speech -> interim caption, or the full pipeline for final results.
   useEffect(() => {
@@ -51,6 +60,8 @@ export function App() {
       const { setInterim, banner, setBanner } = useBoard.getState();
       // Speech is arriving, so the service is back.
       if (banner === 'network') setBanner(null);
+      // BoardBol's own voice coming back through the microphone is not a command.
+      if (voice.isSpeaking()) return;
       if (!r.isFinal) {
         setInterim(r.alternatives[0]?.transcript ?? '');
         return;
@@ -78,7 +89,7 @@ export function App() {
       offError();
       speech.stop();
     };
-  }, [speech]);
+  }, [speech, voice]);
 
   const toggleMic = useCallback(() => {
     const s = useBoard.getState();

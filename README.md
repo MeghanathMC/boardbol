@@ -28,7 +28,7 @@ No `.env` file and no keys are needed. For natural speech, copy `.env.example` t
 | `OPENAI_API_KEY` | **Natural speech with OpenAI** (`gpt-6-luna` by default; `OPENAI_MODEL` picks another). Same instructions and checks as Claude | Same as above |
 | `GEMINI_API_KEY` | **Natural speech with Google Gemini** (`gemini-3.5-flash-lite` by default; `GEMINI_MODEL` picks another). Same instructions and checks as Claude | Same as above |
 | `OLLAMA_MODEL` | **Natural speech with an open model**, on your own computer, with no key and nothing sent to the cloud. See below | Same as above |
-| `SARVAM_API_KEY` | Reserved for Sarvam Saaras v4 speech recognition (planned, not used yet) | Chrome's built-in speech recognition, which is what BoardBol uses today |
+| `SARVAM_API_KEY` | **Speech recognition by Sarvam** (`saaras:v4`), built for Indian English, Hindi and Hinglish, and working in any modern browser. The microphone is streamed through BoardBol's server, so the key never reaches the browser; Hindi comes back in Roman letters ("12 ko search karo"). If Sarvam refuses mid-class (bad key, no credit), BoardBol switches to the browser's recogniser by itself | Chrome's built-in speech recognition |
 
 ### Choosing a model
 

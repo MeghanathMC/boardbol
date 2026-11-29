@@ -12,6 +12,8 @@ export interface AiInfo {
   timeoutMs: number;
   /** Why it isn't ready, e.g. "Ollama is not running". */
   detail: string | null;
+  /** The server can relay speech to Sarvam (a Sarvam key is set). */
+  sarvam?: boolean;
 }
 
 export const NO_AI: AiInfo = { status: 'unknown', provider: 'none', model: null, mode: 'first', timeoutMs: 6000, detail: null };
@@ -22,7 +24,7 @@ export async function fetchAiInfo(): Promise<AiInfo> {
     const res = await fetch('/api/health');
     if (!res.ok) return NO_AI;
     const body = (await res.json()) as {
-      providers?: { llm?: string };
+      providers?: { llm?: string; stt?: string };
       llm?: { provider?: AiInfo['provider']; model?: string | null; mode?: AiInfo['mode'] | null; timeoutMs?: number | null; detail?: string | null };
     };
     const state = body.providers?.llm;
@@ -33,6 +35,7 @@ export async function fetchAiInfo(): Promise<AiInfo> {
       mode: body.llm?.mode ?? 'first',
       timeoutMs: body.llm?.timeoutMs ?? 6000,
       detail: body.llm?.detail ?? null,
+      sarvam: body.providers?.stt === 'ready',
     };
   } catch {
     return NO_AI;

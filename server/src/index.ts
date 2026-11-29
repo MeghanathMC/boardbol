@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { chooseProvider, createProvider, readValue } from './llm/config.js';
 import { ProviderHttpError } from './llm/http.js';
 import { OllamaProvider } from './llm/ollama.js';
+import { attachSarvamStt, DEFAULT_SARVAM_STT_MODE, DEFAULT_SARVAM_STT_MODEL } from './stt/sarvam.js';
 import { SYSTEM, understand, type UnderstandRequest } from './understand.js';
 
 const PORT = Number(process.env.PORT ?? 3000);
@@ -128,7 +129,7 @@ if (existsSync(webDist)) {
   console.warn(`[boardbol] ${webDist} not found — run "npm run build" to serve the web app.`);
 }
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`[boardbol] listening on http://localhost:${PORT}`);
   if (provider) {
     console.log(`[boardbol] Understanding: ${provider.name} · ${provider.model} (${provider.mode === 'first' ? 'model first' : 'rules first, model as fallback'})`);
@@ -142,5 +143,14 @@ app.listen(PORT, () => {
       else void provider.warmUp(SYSTEM).then(() => console.log(`[boardbol] ${provider.model} is loaded and ready.`));
     });
   }
-  console.log(`[boardbol] Sarvam STT:   ${SARVAM_API_KEY ? 'ready' : 'key not set'}`);
+  console.log(`[boardbol] Speech: ${SARVAM_API_KEY ? `Sarvam ${process.env.SARVAM_STT_MODEL || DEFAULT_SARVAM_STT_MODEL}` : "the browser's own recognition (no SARVAM_API_KEY)"}`);
 });
+
+// Sarvam speech-to-text for the browser, through this server so the key stays here.
+if (SARVAM_API_KEY) {
+  attachSarvamStt(server, {
+    apiKey: SARVAM_API_KEY,
+    model: readValue(process.env, 'SARVAM_STT_MODEL') || DEFAULT_SARVAM_STT_MODEL,
+    mode: readValue(process.env, 'SARVAM_STT_MODE') || DEFAULT_SARVAM_STT_MODE,
+  });
+}

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo } from 'react';
 import { runDemo, stopDemo } from './demo/runDemo';
 import { usePlayer } from './player/usePlayer';
 import { fetchAiInfo } from './providers/llm/understandClient';
-import { WebSpeechProvider } from './providers/speech/webspeech';
+import { AutoSpeechProvider } from './providers/speech/auto';
 import { WebTTS } from './providers/tts/webtts';
 import { useBoard } from './store/board';
 import { syncFromHash, useProjects } from './store/projects';
@@ -28,7 +28,8 @@ import { ZoomPanel } from './ui/ZoomPanel';
 export function App() {
   const theme = useBoard((s) => s.theme);
   const resolvedTheme = useTheme(theme);
-  const speech = useMemo(() => new WebSpeechProvider(), []);
+  // Sarvam when the server has a key (any browser); the browser's own recogniser otherwise.
+  const speech = useMemo(() => new AutoSpeechProvider(() => useBoard.getState().ai.sarvam === true), []);
   usePlayer({ onStep: narrateStep });
   const view = useProjects((s) => s.view);
 

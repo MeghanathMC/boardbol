@@ -113,3 +113,22 @@ describe('graph: scene logic', () => {
     expect(validateGraph({ edges: many }, board())).toMatchObject({ errorKey: 'graphTooBig' });
   });
 });
+
+describe('graph: follow-ups keep the destination', () => {
+  const after = (params: Record<string, unknown>): BoardState => ({ ...initialBoardState(), scene: 'graph', params });
+  const ranAtoF = () => after(resolveGraph({ algorithm: 'dijkstra', start: 'A', end: 'F' }, initialBoardState()) as Record<string, unknown>);
+
+  it('"now from B" after A→F runs B→F', () => {
+    expect(resolveGraph({ algorithm: 'dijkstra', start: 'B' }, ranAtoF())).toMatchObject({ start: 'B', end: 'F', drawFirst: false });
+  });
+  it('a new destination wins', () => {
+    expect(resolveGraph({ algorithm: 'dijkstra', start: 'B', end: 'D' }, ranAtoF()).end).toBe('D');
+  });
+  it('starting from the old destination doesn\'t make a path to itself', () => {
+    expect(resolveGraph({ algorithm: 'dijkstra', start: 'F' }, ranAtoF()).end).toBeUndefined();
+  });
+  it('BFS, or a fresh graph, carries nothing over', () => {
+    expect(resolveGraph({ algorithm: 'bfs', start: 'B' }, ranAtoF()).end).toBeUndefined();
+    expect(resolveGraph({ algorithm: 'dijkstra', start: 'B' }, initialBoardState()).end).toBeUndefined();
+  });
+});

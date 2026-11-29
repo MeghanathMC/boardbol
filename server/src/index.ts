@@ -100,7 +100,11 @@ app.post('/api/understand', async (req, res) => {
       console.error(`[boardbol] /api/understand: ${err.provider} rejected the API key (${err.status})`);
       res.status(502).json({ error: 'invalid key' });
     } else if (err instanceof ProviderHttpError && err.status === 429) {
+      console.warn(`[boardbol] /api/understand: ${err.provider} rate limit reached (429); the rules answer meanwhile`);
       res.status(503).json({ error: 'rate limited' });
+    } else if (err instanceof ProviderHttpError && (err.status === 503 || err.status === 529)) {
+      console.warn(`[boardbol] /api/understand: ${err.provider} is overloaded (${err.status}); the rules answer meanwhile`);
+      res.status(503).json({ error: 'model busy' });
     } else {
       // Model not found, Ollama down, or anything unexpected.
       console.error('[boardbol] /api/understand:', err instanceof Error ? err.message : err);

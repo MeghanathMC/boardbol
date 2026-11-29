@@ -347,12 +347,25 @@ export function validateGraph(p: GraphParams, board: BoardState): Validation {
   return { ok: true };
 }
 
+/**
+ * "Shortest path from A to F", then "now from B": a follow-up on the same graph
+ * that only names a new start keeps the last destination (B to F), whoever
+ * understood the sentence (rules, Claude, Gemini, Qwen…).
+ */
+function carriedEnd(p: GraphParams, board: BoardState, start: string | undefined, fresh: boolean): string | undefined {
+  if (p.end || fresh || p.algorithm !== 'dijkstra' || board.scene !== 'graph') return undefined;
+  const last = board.params as Partial<GraphParams>;
+  const end = last.algorithm === 'dijkstra' ? label(last.end) : undefined;
+  return end && end !== start ? end : undefined;
+}
+
 export function resolveGraph(p: GraphParams, board: BoardState): GraphParams {
   const { graph, fresh } = chooseGraph(p, board);
+  const start = label(p.start);
   return {
     algorithm: p.algorithm,
-    start: label(p.start),
-    end: label(p.end),
+    start,
+    end: label(p.end) ?? carriedEnd(p, board, start, fresh),
     graph,
     drawFirst: fresh || !p.algorithm,
   };

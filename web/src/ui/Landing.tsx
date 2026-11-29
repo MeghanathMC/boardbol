@@ -8,8 +8,11 @@ import { runSaid } from '../store/pipeline';
 import { useProjects } from '../store/projects';
 import { themeVars } from '../theme/useTheme';
 import { BoardThumb } from './BoardThumb';
+import { Faq } from './Faq';
 import { LogoMark, MicIcon, MoonIcon, SunIcon } from './icons';
 import { previewOf, type Preview } from './preview';
+import classroom1200 from '../assets/classroom-1200.jpg';
+import classroom2400 from '../assets/classroom-2400.jpg';
 
 /** Each line is something BoardBol really understands, with the built-in rules alone. */
 const LIVE = [
@@ -206,12 +209,6 @@ function Pricing({ onStart }: { onStart(): void }) {
   );
 }
 
-const FAQ = [
-  { q: 'Do I need an account?', a: 'No. Open BoardBol and start teaching. Your boards are saved in your browser.' },
-  { q: 'Which browsers work?', a: 'Chrome or Edge on a laptop. Voice uses the browser’s speech recognition, which needs an internet connection; the drawing itself runs on your computer.' },
-  { q: 'Does it understand Hindi?', a: 'It understands English and Hinglish today: “12 ko search karo”, “sodium ka structure dikhao”. Hindi in Devanagari and other Indian languages are next.' },
-  { q: 'What if it hears me wrong?', a: 'Every step has a caption, so the class sees what was understood. If it isn’t sure, it asks instead of drawing something wrong. Short words like “pause”, “slower” and “undo” work instantly.' },
-];
 
 /** The public front page: what BoardBol is, why it matters, and a way in with no sign-up. */
 export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) {
@@ -312,6 +309,30 @@ export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) 
         </div>
       </Section>
 
+      <section className="l-section l-scene" aria-labelledby="scene-title">
+        <div className="l-wrap">
+          <div className="l-head l-head-center">
+            <p className="l-eyebrow">In the classroom</p>
+            <h2 id="scene-title" className="l-title">
+              One sentence. <em>The whole class sees it.</em>
+            </h2>
+            <p className="l-sub">The teacher says “12 ko search karo”. The projector shows the search finding 12, step by step, and answers in the class’s own words.</p>
+          </div>
+          <figure className="l-scene-figure">
+            <img
+              src={classroom1200}
+              srcSet={`${classroom1200} 1200w, ${classroom2400} 2400w`}
+              sizes="(max-width: 1180px) 100vw, 1124px"
+              width={2400}
+              height={1500}
+              loading="lazy"
+              decoding="async"
+              alt="A teacher says “12 ko search karo”. The projected BoardBol board runs a binary search and finds 12 at index 2, with the caption “12 mila, index 2 par”, while students watch from their desks."
+            />
+          </figure>
+        </div>
+      </section>
+
       <Section id="how" eyebrow="How it works" title={<>Say it. <em>The board keeps up.</em></>} tone="soft">
         <ol className="l-steps">
           <li>
@@ -408,16 +429,7 @@ export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) 
         <Pricing onStart={start} />
       </Section>
 
-      <Section id="faq" title={<>Questions, <em>answered.</em></>}>
-        <div className="l-faq">
-          {FAQ.map((f) => (
-            <details key={f.q}>
-              <summary>{f.q}</summary>
-              <p>{f.a}</p>
-            </details>
-          ))}
-        </div>
-      </Section>
+      <Faq />
 
       <section className="l-final">
         <div className="l-wrap">

@@ -924,53 +924,6 @@
   color: var(--muted);
 }
 
-/* FAQ */
-
-.l-faq {
-  max-width: 820px;
-  border-top: 1px solid var(--border);
-}
-
-.l-faq details {
-  border-bottom: 1px solid var(--border);
-}
-
-.l-faq summary {
-  position: relative;
-  padding: 22px 40px 22px 0;
-  font-size: 17.5px;
-  font-weight: 600;
-  list-style: none;
-  cursor: pointer;
-}
-
-.l-faq summary::-webkit-details-marker {
-  display: none;
-}
-
-.l-faq summary::after {
-  content: '+';
-  position: absolute;
-  right: 4px;
-  top: 18px;
-  font-size: 24px;
-  font-weight: 400;
-  color: var(--muted);
-  transition: transform 160ms ease;
-}
-
-.l-faq details[open] summary::after {
-  transform: rotate(45deg);
-}
-
-.l-faq details p {
-  margin: -6px 0 22px;
-  max-width: 680px;
-  font-size: 16px;
-  line-height: 1.6;
-  color: var(--muted);
-}
-
 /* Final call to action */
 
 .l-final {
@@ -1107,5 +1060,195 @@
 
 .l-grad {
   padding-right: 0.06em;
+}
+
+/* In the classroom: the illustration */
+.l-head-center {
+  margin-left: auto;
+  margin-right: auto;
+  text-align: center;
+}
+
+.l-scene {
+  padding-top: 24px;
+}
+
+.l-scene-figure {
+  margin: 0;
+  border-radius: 24px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: 0 30px 80px rgb(0 0 0 / 0.14);
+}
+
+.l-scene-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* FAQ: two columns in one bordered panel; one answer open at a time */
+.faq {
+  padding: 104px 28px;
+}
+
+.faq-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  max-width: 1024px;
+  margin: 0 auto;
+  border: 1px solid var(--border);
+}
+
+.faq-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 64px 40px;
+  border-right: 1px solid var(--border);
+}
+
+.faq-label {
+  font: 600 11px/1 var(--mono);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+
+.faq-title {
+  margin: 0;
+  font-size: clamp(36px, 4.4vw, 50px);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.03em;
+}
+
+.faq-sub {
+  max-width: 24em;
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.faq-list {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 16px 32px;
+}
+
+.faq-item {
+  border-bottom: 1px solid var(--border);
+}
+
+.faq-item:last-child {
+  border-bottom: none;
+}
+
+.faq-header {
+  display: flex;
+  margin: 0;
+}
+
+.faq-trigger {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 0;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: 600 16px/1.35 var(--font-heading);
+  font-variation-settings: 'opsz' 9;
+  text-align: left;
+  cursor: pointer;
+}
+
+.faq-trigger:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.faq-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.faq-chevron {
+  flex: none;
+  color: var(--muted);
+  transition: transform 200ms ease;
+}
+
+.faq-trigger[data-state='open'] .faq-chevron {
+  transform: rotate(180deg);
+}
+
+.faq-content {
+  overflow: hidden;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.faq-content p {
+  margin: 0;
+  padding: 0 0 18px;
+}
+
+.faq-content[data-state='open'] {
+  animation: faq-down 220ms ease-out;
+}
+
+.faq-content[data-state='closed'] {
+  animation: faq-up 200ms ease-out;
+}
+
+@keyframes faq-down {
+  from {
+    height: 0;
+  }
+  to {
+    height: var(--radix-accordion-content-height);
+  }
+}
+
+@keyframes faq-up {
+  from {
+    height: var(--radix-accordion-content-height);
+  }
+  to {
+    height: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .faq {
+    padding: 72px 16px;
+  }
+  .faq-grid {
+    grid-template-columns: 1fr;
+    border-left: none;
+    border-right: none;
+  }
+  .faq-intro {
+    padding: 48px 24px 24px;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .faq-list {
+    padding: 8px 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .faq-content[data-state='open'],
+  .faq-content[data-state='closed'] {
+    animation: none;
+  }
 }
 

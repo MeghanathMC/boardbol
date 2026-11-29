@@ -266,7 +266,7 @@ export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) 
                 <i />
                 <i />
               </span>
-              India’s first voice-first teaching board
+              India’s voice-first teaching board
             </p>
             <h1>
               Teach in your language.

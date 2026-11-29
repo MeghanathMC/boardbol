@@ -35,7 +35,9 @@ export interface ArrayValues {
  *   "array of 10 elements"         -> { count: 10 }
  *   "array of 10 elements 5 2 14"  -> { count: 10, values: [5..14] }  ("to" heard as "2")
  */
-export function readArrayValues(text: string): ArrayValues {
+export function readArrayValues(raw: string): ArrayValues {
+  // "5 even numbers" is five numbers; the kind is read separately.
+  const text = raw.replace(/\b(?:even|odd|prime)\s+(?=(?:numbers?|values?|elements?|items?)\b)/g, '');
   const countMatch =
     /(\d+)\s+(?:elements?|items?|numbers?|boxes|values|cells)\b/.exec(text) ??
     /\b(?:size|length)\s+(?:of\s+)?(\d+)/.exec(text);
@@ -65,4 +67,28 @@ export function readArrayValues(text: string): ArrayValues {
   if (count !== undefined) out.count = count;
   if (nums.length > 0) out.values = nums;
   return out;
+}
+
+/** Kinds of numbers the rules can make up themselves: "put three even numbers". */
+export type NumberKind = 'even' | 'odd' | 'prime';
+
+export function readNumberKind(text: string): NumberKind | undefined {
+  const m = /\b(even|odd|prime|sam|visham)\b/.exec(text);
+  if (!m) return undefined;
+  return m[1] === 'sam' ? 'even' : m[1] === 'visham' ? 'odd' : (m[1] as NumberKind);
+}
+
+/**
+ * Conditions on numbers the rules can't honour ("negative", "between 10 and
+ * 50", "multiples of 5"). A rule that makes up numbers stands aside when it
+ * hears one, so the sentence goes to the language model instead of getting
+ * numbers that ignore it. With no model, BoardBol says it didn't understand,
+ * which beats drawing the wrong numbers.
+ */
+export const UNHANDLED_NUMBER_CONDITION =
+  /\b(?:negative|positive|between|greater|bigger|larger|smaller|less|above|below|under|over|multiples?|squares?|cubes?|descending|decreasing|ascending|increasing|reverse|decimals?|fractions?|digits?|consecutive|fibonacci|divisible|factors?|unique|distinct|repeated|duplicates?|large|big|small|tiny|huge)\b/;
+
+/** Wrap rule patterns so they don't match a sentence with an unhandled condition. */
+export function unlessCondition(patterns: RegExp[]): RegExp[] {
+  return patterns.map((p) => new RegExp(`^(?![\\s\\S]*${UNHANDLED_NUMBER_CONDITION.source})[\\s\\S]*?${p.source.replace(/^\^/, '')}`, p.flags));
 }

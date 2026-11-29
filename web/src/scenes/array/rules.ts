@@ -1,5 +1,5 @@
 import { extractNumbers } from '../../core/numbers';
-import { readArrayValues } from '../../core/ruleHelpers';
+import { readArrayValues, readNumberKind, unlessCondition } from '../../core/ruleHelpers';
 import type { CommandRule } from '../../core/types';
 
 export const COLOURS = ['red', 'green', 'blue', 'yellow', 'orange', 'purple', 'pink'] as const;
@@ -62,14 +62,17 @@ export const arrayRules: CommandRule[] = [
   {
     // "add some numbers", "fill it", "put values in", "numbers daalo"
     id: 'array.fill',
-    patterns: [
+    // "even", "odd" and "prime" are honoured; other conditions go to the model.
+    patterns: unlessCondition([
       /\b(?:add|put|fill|insert|enter|give|write)\b.*\b(?:numbers?|values?|data)\b/,
       /\b(?:numbers?|values?)\b.*\b(?:add|put|fill)\b/,
       /^fill(?:\s+(?:it|them|in|up|the\s+array|the\s+boxes))*$/,
-    ],
+    ]),
     toIntent: (_m, text) => {
       const nums = extractNumbers(text);
-      return { action: 'edit', scene: 'array', params: nums.length >= 2 ? { op: 'fill', values: nums } : { op: 'fill' } };
+      const kind = readNumberKind(text);
+      if (nums.length >= 2) return { action: 'edit', scene: 'array', params: { op: 'fill', values: nums } };
+      return { action: 'edit', scene: 'array', params: kind ? { op: 'fill', kind } : { op: 'fill' } };
     },
   },
   {
@@ -103,10 +106,15 @@ export const arrayRules: CommandRule[] = [
     // Needs an action word ("make an array of 10") or actual numbers ("array 3 7 9"),
     // so teaching talk like "an array is a row of boxes" doesn't draw anything.
     id: 'array.create',
-    patterns: [
+    patterns: unlessCondition([
       /^(?=.*\b(?:make|create|draw|build|show|give|need|want|new|start|only)\b).*\barray\b/,
       /\barray\b.*\b\d+\s+(?:to\s+)?\d+/,
-    ],
-    toIntent: (_m, text) => ({ action: 'create', scene: 'array', params: { ...readArrayValues(text) } }),
+    ]),
+    toIntent: (_m, text) => {
+      const kind = readNumberKind(text);
+      const read = readArrayValues(text);
+      // "an array of 5 even numbers": five boxes filled with even numbers.
+      return { action: 'create', scene: 'array', params: kind && !read.values ? { ...read, kind } : { ...read } };
+    },
   },
 ];

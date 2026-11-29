@@ -178,3 +178,51 @@ describe('OllamaProvider', () => {
     expect(await new OllamaProvider('llama3.1').status()).toEqual({ reachable: false, hasModel: false });
   });
 });
+
+describe('fill keeps only numbers or a kind', () => {
+  it('from/to on a fill (a misplaced condition) are dropped', () => {
+    const a = toCleanAction(act({ action: 'edit', scene: 'array', numbers: [{ name: 'from', value: 10 }, { name: 'to', value: 50 }], words: [{ name: 'op', value: 'fill' }] }));
+    expect(a.params).toEqual({ op: 'fill' });
+  });
+  it('values and kind survive', () => {
+    expect(toCleanAction(act({ action: 'edit', scene: 'array', values: [12, 27, 43], words: [{ name: 'op', value: 'fill' }] })).params).toEqual({ op: 'fill', values: [12, 27, 43] });
+    expect(toCleanAction(act({ action: 'edit', scene: 'array', words: [{ name: 'op', value: 'fill' }, { name: 'kind', value: 'Even' }] })).params).toEqual({ op: 'fill', kind: 'even' });
+  });
+  it('change still keeps from/to', () => {
+    expect(toCleanAction(act({ action: 'edit', scene: 'array', numbers: [{ name: 'from', value: 14 }, { name: 'to', value: 40 }], words: [{ name: 'op', value: 'change' }] })).params).toEqual({ op: 'change', from: 14, to: 40 });
+  });
+});
+
+describe('a fill that would ignore the teacher\'s condition', () => {
+  const ask = (u: Understanding): LlmProvider => ({ name: 'ollama', model: 'm', timeoutMs: 1, mode: 'fallback', ask: async () => ({ understanding: u }) });
+  const fill = (extra: Partial<Action> = {}) =>
+    reply({ actions: [act({ action: 'edit', scene: 'array', words: [{ name: 'op', value: 'fill' }], ...extra })] });
+
+  it('is replaced by a request to say the numbers', async () => {
+    const out = await understand(ask(fill()), { alternatives: ['put some negative numbers'], board: {}, history: [] });
+    expect(out).toMatchObject({ for_board: true, actions: [] });
+    expect('reply' in out && out.reply).toMatch(/say them/);
+  });
+  it('a plain "add some numbers" still fills', async () => {
+    const out = await understand(ask(fill()), { alternatives: ['add some numbers'], board: {}, history: [] });
+    expect('actions' in out && out.actions).toHaveLength(1);
+  });
+  it('a fill with the numbers in it is kept', async () => {
+    const out = await understand(ask(fill({ values: [-8, -3, -1] })), { alternatives: ['put some negative numbers'], board: {}, history: [] });
+    expect('actions' in out && out.actions[0].params).toEqual({ op: 'fill', values: [-8, -3, -1] });
+  });
+});
+
+describe('model numbers are checked against the condition', () => {
+  const ask = (u: Understanding): LlmProvider => ({ name: 'ollama', model: 'm', timeoutMs: 1, mode: 'fallback', ask: async () => ({ understanding: u }) });
+  it('"negative" answered with [-5, -3, 0, 2, 7] is not drawn', async () => {
+    const u = reply({ actions: [act({ action: 'edit', scene: 'array', values: [-5, -3, 0, 2, 7], words: [{ name: 'op', value: 'fill' }] })] });
+    const out = await understand(ask(u), { alternatives: ['put some negative numbers'], board: {}, history: [] });
+    expect(out).toMatchObject({ actions: [] });
+  });
+  it('a create of "5 odd numbers" with an even one is not drawn', async () => {
+    const u = reply({ actions: [act({ action: 'create', scene: 'array', values: [1, 3, 4, 7, 9] })] });
+    const out = await understand(ask(u), { alternatives: ['make an array of 5 odd numbers'], board: {}, history: [] });
+    expect(out).toMatchObject({ actions: [] });
+  });
+});

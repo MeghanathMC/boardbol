@@ -7,6 +7,7 @@
  * (llm/anthropic.ts: Claude Haiku 5.5; llm/ollama.ts: any local open model),
  * and with none configured the browser's rule parser runs alone.
  */
+import { brokenCondition } from './numberCheck.js';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { z } from 'zod/v4';
 
@@ -17,7 +18,7 @@ import { z } from 'zod/v4';
  * fields (Claude's structured outputs allow at most 16 and 24 per request).
  */
 const NUMBER_NAMES = ['count', 'target', 'from', 'to', 'index', 'value', 'insert', 'after', 'speed', 'angle', 'z'] as const;
-const WORD_NAMES = ['op', 'position', 'colour', 'element', 'start', 'end', 'explain'] as const;
+const WORD_NAMES = ['op', 'position', 'colour', 'element', 'start', 'end', 'explain', 'kind'] as const;
 
 const ActionSchema = z.object({
   action: z.enum(['create', 'run', 'control', 'edit', 'undo', 'redo', 'clear', 'explain']),
@@ -66,7 +67,7 @@ What the board can do (use only these):
 COMPUTER SCIENCE
 - Array (scene "array"):
   - create: values (up to 16 integers), or only the number count for that many EMPTY boxes when no numbers were given. Never invent numbers for a create unless the teacher asked for numbers.
-  - edit with the word op: "fill" (fill empty boxes, or replace all; values if the teacher gave numbers, else [] and the board picks sorted numbers), "change" (number from = old value, or number index; number to), "add" (number value appended), "remove" (number value or index, or the word position), "colour" (the word colour plus the word position, or number index or value), "sort" (instant sort, no animation).
+  - edit with the word op: "fill" (fill empty boxes, or replace all; values if the teacher gave numbers, else [] and the board picks sorted numbers; for even, odd or prime numbers add the word kind = "even"/"odd"/"prime" and leave values [] so the board picks correct ones; for any other condition ("negative", "between 10 and 50", "multiples of 5") put numbers that meet it in values, one per empty box, and check each one), "change" (number from = old value, or number index; number to), "add" (number value appended), "remove" (number value or index, or the word position), "colour" (the word colour plus the word position, or number index or value), "sort" (instant sort, no animation).
 - Searches on the array on the board: action "run", scene "binary_search" or "linear_search", number target. If the teacher just says search/find without a method, use binary_search if the array is sorted, else linear_search. "The biggest/smallest/middle one" means the actual value from the board.
 - Sorting animations: action "run", scene "sort", algorithm "bubble" or "merge". Runs on the array on the board, or on values if the teacher gives numbers. Use this when they ask to SEE a sorting algorithm; plain "sort it" is the instant array edit. "Sort it" with no array and no numbers: create an array with values first, then run.
 - Linked list: action "create", scene "linked_list", values (1-8). Insert: action "edit", scene "linked_list", numbers insert and after (after = a value already in the list).
@@ -96,6 +97,7 @@ Rules:
 Examples (one action each; unused fields stay "none" or []):
 "only make an array of 10 elements" -> {"for_board":true,"actions":[{"action":"create","scene":"array","algorithm":"none","control":"none","values":[],"numbers":[{"name":"count","value":10}],"words":[],"edges":[]}],"reply":"","language":"en"}
 "change 14 to 40" -> {"for_board":true,"actions":[{"action":"edit","scene":"array","algorithm":"none","control":"none","values":[],"numbers":[{"name":"from","value":14},{"name":"to","value":40}],"words":[{"name":"op","value":"change"}],"edges":[]}],"reply":"","language":"en"}
+"put some numbers between 10 and 50" (board has 3 empty boxes) -> {"for_board":true,"actions":[{"action":"edit","scene":"array","algorithm":"none","control":"none","values":[12,27,43],"numbers":[],"words":[{"name":"op","value":"fill"}],"edges":[]}],"reply":"","language":"en"}
 "how do I get from A to F the cheapest way" -> {"for_board":true,"actions":[{"action":"run","scene":"graph","algorithm":"dijkstra","control":"none","values":[],"numbers":[],"words":[{"name":"start","value":"A"},{"name":"end","value":"F"}],"edges":[]}],"reply":"","language":"en"}
 "chuck it at 30 degrees, 25 metres a second" -> {"for_board":true,"actions":[{"action":"create","scene":"projectile","algorithm":"none","control":"none","values":[],"numbers":[{"name":"speed","value":25},{"name":"angle","value":30}],"words":[],"edges":[]}],"reply":"","language":"en"}
 "any doubts so far?" -> {"for_board":false,"actions":[],"reply":"","language":"en"}`;
@@ -128,7 +130,7 @@ export type UnderstandOutcome =
  * models like to fill every slot) is dropped before it reaches the board.
  */
 const SCENE_PARAMS: Record<Exclude<Action['scene'], 'none'>, readonly string[]> = {
-  array: ['values', 'count', 'op', 'from', 'to', 'index', 'value', 'position', 'colour'],
+  array: ['values', 'count', 'op', 'from', 'to', 'index', 'value', 'position', 'colour', 'kind'],
   linear_search: ['target'],
   binary_search: ['target'],
   sort: ['algorithm', 'values'],
@@ -141,6 +143,7 @@ const SCENE_PARAMS: Record<Exclude<Action['scene'], 'none'>, readonly string[]> 
 
 const WORD_VALUES: Partial<Record<(typeof WORD_NAMES)[number], readonly string[]>> = {
   op: ['change', 'add', 'colour', 'sort', 'fill', 'remove'],
+  kind: ['even', 'odd', 'prime'],
   position: ['first', 'middle', 'last'],
   colour: ['red', 'green', 'blue', 'yellow', 'orange', 'purple', 'pink'],
   explain: ['on', 'off'],
@@ -167,6 +170,12 @@ export function toCleanAction(a: Action): CleanAction {
   if (a.scene !== 'none') {
     const keep = SCENE_PARAMS[a.scene];
     params = Object.fromEntries(Object.entries(all).filter(([k]) => keep.includes(k)));
+    if (a.scene === 'array' && params.op === 'fill') {
+      // A fill only takes numbers or a kind. "from 10 to 50" here is a model
+      // putting a condition in the wrong place; dropping it beats filling
+      // random numbers that ignore it.
+      params = Object.fromEntries(Object.entries(params).filter(([k]) => k === 'op' || k === 'values' || k === 'kind'));
+    }
   } else if (a.action === 'explain') {
     params = 'on' in all ? { on: all.on } : {};
   } else {
@@ -227,15 +236,37 @@ export function sensible(a: Action): boolean {
   return SCENE_ACTIONS[a.scene].includes(a.action);
 }
 
+/** Conditions on numbers ("negative", "between 10 and 50") that a fill must honour. */
+const NUMBER_CONDITION =
+  /\b(?:even|odd|prime|negative|positive|between|greater|bigger|larger|smaller|less|above|below|under|over|multiples?|squares?|cubes?|descending|decreasing|ascending|increasing|reverse|decimals?|fractions?|digits?|consecutive|fibonacci|divisible|factors?|unique|distinct)\b/i;
+
+/**
+ * Numbers that ignore the teacher's condition: a fill with no numbers or kind
+ * (the board would pick its own), or numbers that break a condition we can
+ * check ("negative" but [-5, -3, 0, 2]).
+ */
+const ignoresCondition = (a: CleanAction, heard: string) =>
+  a.scene === 'array' &&
+  (a.params.op === 'fill' || a.action === 'create') &&
+  NUMBER_CONDITION.test(heard) &&
+  (Array.isArray(a.params.values)
+    ? brokenCondition(heard, a.params.values as number[]) !== null
+    : a.params.op === 'fill' && !a.params.kind);
+
 export async function understand(provider: LlmProvider, req: UnderstandRequest): Promise<UnderstandOutcome> {
   const answer = await provider.ask(SYSTEM, buildUserText(req));
   if ('error' in answer) return { error: answer.error === 'timeout' ? 'unparsed' : answer.error };
   const u = answer.understanding;
-  const actions = u.for_board ? u.actions.filter(sensible).slice(0, 4).map(toCleanAction) : [];
+  let actions = u.for_board ? u.actions.filter(sensible).slice(0, 4).map(toCleanAction) : [];
+  let reply = u.reply.trim() || null;
+  if (actions.some((a) => ignoresCondition(a, req.alternatives[0] ?? ''))) {
+    actions = [];
+    reply = u.language === 'en' ? "I couldn't work out those numbers. Please say them, like: put 2, 4 and 6." : 'Numbers samajh nahi aaye. Boliye, jaise: 2, 4 aur 6 daalo.';
+  }
   return {
-    for_board: u.for_board && (actions.length > 0 || u.reply.trim() !== ''),
+    for_board: u.for_board && (actions.length > 0 || reply !== null),
     actions,
-    reply: u.reply.trim() || null,
+    reply,
     language: u.language,
   };
 }

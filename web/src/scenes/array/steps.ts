@@ -19,6 +19,8 @@ export const arraySchema = z
     value: z.number().int().optional(),
     position: z.enum(['first', 'middle', 'last']).optional(),
     colour: z.string().optional(),
+    /** Made-up numbers of one kind: "put three even numbers". */
+    kind: z.enum(['even', 'odd', 'prime']).optional(),
   })
   .passthrough();
 
@@ -32,6 +34,7 @@ export interface ArrayParams {
   value?: number;
   position?: 'first' | 'middle' | 'last';
   colour?: string;
+  kind?: 'even' | 'odd' | 'prime';
   colours?: Record<number, string>;
   edit?: ArrayEdit;
 }
@@ -61,8 +64,28 @@ export const hasEmpty = (values: Cell[]) => values.some((v) => v === null);
  * Some sorted, distinct, friendly numbers for "add some numbers": small steps
  * so a binary search over them is easy to follow.
  */
-export function generateValues(n: number, rng: () => number = Math.random): number[] {
+const PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71, 73, 79, 83, 89, 97];
+
+/** Made-up numbers, rising (so a search can follow), optionally all even, odd or prime. */
+export function generateValues(n: number, rng: () => number = Math.random, kind?: 'even' | 'odd' | 'prime'): number[] {
   const out: number[] = [];
+  if (kind === 'prime') {
+    // Skip a few primes at random, never running out for up to 16 boxes.
+    let i = Math.floor(rng() * 2);
+    while (out.length < n) {
+      out.push(PRIMES[i] as number);
+      i += rng() < 0.3 && PRIMES.length - i > 2 * (n - out.length) ? 2 : 1;
+    }
+    return out;
+  }
+  if (kind) {
+    let v = (kind === 'even' ? 2 : 1) + 2 * Math.floor(rng() * 3);
+    for (let i = 0; i < n; i++) {
+      out.push(v);
+      v += 2 * (1 + Math.floor(rng() * 2));
+    }
+    return out;
+  }
   let v = 1 + Math.floor(rng() * 5);
   for (let i = 0; i < n; i++) {
     out.push(v);
@@ -134,7 +157,11 @@ export function resolveArray(
   rng: () => number = Math.random,
 ): ArrayParams {
   if (!p.op) {
-    const values: Cell[] = p.values?.length ? p.values : Array.from({ length: p.count ?? 0 }, () => null);
+    const values: Cell[] = p.values?.length
+      ? p.values
+      : p.kind
+        ? generateValues(p.count ?? 5, rng, p.kind)
+        : Array.from({ length: p.count ?? 0 }, () => null);
     return { values };
   }
 
@@ -181,7 +208,7 @@ export function resolveArray(
         indexes = filled.map((_, i) => i);
       } else {
         const targets = empty.length ? empty : values.map((_, i) => i);
-        const supply = p.values?.length ? p.values : generateValues(targets.length, rng);
+        const supply = p.values?.length ? p.values : generateValues(targets.length, rng, p.kind);
         filled = [...values];
         indexes = [];
         targets.forEach((i, k) => {

@@ -5,6 +5,7 @@
  * a small model can't put anything on the board that a Claude answer couldn't.
  */
 import { understandingFormat, UnderstandingSchema, type LlmProvider, type ProviderAnswer } from '../understand.js';
+import { ProviderHttpError } from './http.js';
 
 export const DEFAULT_OLLAMA_URL = 'http://localhost:11434';
 export const DEFAULT_OLLAMA_TIMEOUT_MS = 15_000;
@@ -76,7 +77,7 @@ export class OllamaProvider implements LlmProvider {
       if (err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError')) return { error: 'timeout' };
       throw err;
     }
-    if (!res.ok) throw new Error(`Ollama ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    if (!res.ok) throw new ProviderHttpError('Ollama', res.status, await res.text());
     return parseOllamaReply(await res.json());
   }
 

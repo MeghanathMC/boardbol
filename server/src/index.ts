@@ -4,13 +4,14 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chooseProvider, createProvider, readValue } from './llm/config.js';
+import { ProviderHttpError } from './llm/http.js';
 import { OllamaProvider } from './llm/ollama.js';
 import { SYSTEM, understand, type UnderstandRequest } from './understand.js';
 
 const PORT = Number(process.env.PORT ?? 3000);
 const SARVAM_API_KEY = readValue(process.env, 'SARVAM_API_KEY');
 
-// Which model understands free speech: Claude, a local Ollama model, or none (rules only).
+// Which model understands free speech: Claude, OpenAI, Gemini, a local Ollama model, or none (rules only).
 const choice = chooseProvider(process.env);
 const provider = createProvider(choice);
 
@@ -61,7 +62,7 @@ app.get('/api/health', async (_req, res) => {
 const isStrings = (v: unknown): v is string[] =>
   Array.isArray(v) && v.length > 0 && v.length <= 3 && v.every((x) => typeof x === 'string');
 
-// Natural-language understanding (Claude or Ollama). With neither it answers
+// Natural-language understanding (Claude, OpenAI, Gemini or Ollama). With neither it answers
 // "key not set" and the browser uses its rule parser alone.
 app.post('/api/understand', async (req, res) => {
   const body = req.body as Partial<UnderstandRequest> | undefined;
@@ -95,8 +96,13 @@ app.post('/api/understand', async (req, res) => {
     } else if (err instanceof Anthropic.APIError) {
       console.error(`[boardbol] /api/understand: API error ${err.status}: ${err.message}`);
       res.status(502).json({ error: 'llm error' });
+    } else if (err instanceof ProviderHttpError && (err.status === 401 || err.status === 403 || err.body.includes('API_KEY_INVALID'))) {
+      console.error(`[boardbol] /api/understand: ${err.provider} rejected the API key (${err.status})`);
+      res.status(502).json({ error: 'invalid key' });
+    } else if (err instanceof ProviderHttpError && err.status === 429) {
+      res.status(503).json({ error: 'rate limited' });
     } else {
-      // Ollama down, model missing, or anything unexpected.
+      // Model not found, Ollama down, or anything unexpected.
       console.error('[boardbol] /api/understand:', err instanceof Error ? err.message : err);
       ollamaCheck = null;
       res.status(502).json({ error: 'llm unavailable' });

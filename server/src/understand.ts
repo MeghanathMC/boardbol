@@ -198,7 +198,7 @@ export type ProviderAnswer = { understanding: Understanding } | { error: 'refusa
 
 /** A model that can answer the understanding question. */
 export interface LlmProvider {
-  readonly name: 'anthropic' | 'ollama';
+  readonly name: 'anthropic' | 'openai' | 'gemini' | 'ollama';
   readonly model: string;
   /** How long the browser should wait for an answer before using its rules. */
   readonly timeoutMs: number;

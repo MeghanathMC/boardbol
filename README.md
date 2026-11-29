@@ -20,13 +20,19 @@ docker compose up --build
 
 Open **http://localhost:3000** in **Chrome or Edge**, allow the microphone, then press the mic button (or the spacebar) and say a command.
 
-No `.env` file and no keys are needed. For natural speech, copy `.env.example` to `.env` and either add a Claude key or point BoardBol at an open model running on your computer ([Ollama](#run-with-open-source-models-ollama)):
+No `.env` file and no keys are needed. For natural speech, copy `.env.example` to `.env` and add one API key (Claude, OpenAI or Gemini) or point BoardBol at an open model running on your computer ([Ollama](#run-with-open-source-models-ollama)):
 
 | Variable | What it turns on | Without it |
 | --- | --- | --- |
 | `ANTHROPIC_API_KEY` | **Natural speech.** Claude Haiku 5.5 reads each sentence with what's on the board and the last few turns, so teachers can talk freely: "only make an array of 10 elements", then "add some numbers", then "find the biggest one". It also tells teaching talk apart from requests | Built-in rule parser: the phrasings in the cheat sheet, with partial requests and "add some numbers" still working |
+| `OPENAI_API_KEY` | **Natural speech with OpenAI** (`gpt-6-luna` by default; `OPENAI_MODEL` picks another). Same instructions and checks as Claude | Same as above |
+| `GEMINI_API_KEY` | **Natural speech with Google Gemini** (`gemini-3.5-flash-lite` by default; `GEMINI_MODEL` picks another). Same instructions and checks as Claude | Same as above |
 | `OLLAMA_MODEL` | **Natural speech with an open model**, on your own computer, with no key and nothing sent to the cloud. See below | Same as above |
 | `SARVAM_API_KEY` | Reserved for Sarvam Saaras v4 speech recognition (planned, not used yet) | Chrome's built-in speech recognition, which is what BoardBol uses today |
+
+### Choosing a model
+
+Every model gets the same instructions and the same JSON schema (each provider's structured-output mode), and every answer is checked again on the server and in the browser before anything is drawn. Switching providers changes speed, cost and accuracy, never what the board is allowed to do. If more than one key is set, `LLM_PROVIDER` picks; otherwise the first in the order Claude, OpenAI, Gemini, Ollama is used. The command list in the app shows which model is active.
 
 ### Run with open-source models (Ollama)
 
@@ -54,7 +60,7 @@ How it differs from Claude:
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `LLM_PROVIDER` | `auto` | `auto` uses Claude if a key is set, else Ollama if `OLLAMA_MODEL` is set; or `anthropic`, `ollama`, `none` |
+| `LLM_PROVIDER` | `auto` | `auto` uses the first one set: Claude, OpenAI, Gemini, then Ollama; or force `anthropic`, `openai`, `gemini`, `ollama`, `none` |
 | `OLLAMA_URL` | `http://localhost:11434` (Docker: the host) | Where Ollama listens; can be another machine on the network |
 | `OLLAMA_TIMEOUT_MS` | `15000` | After this, the rules answer instead |
 | `OLLAMA_KEEP_ALIVE` | `4h` | How long Ollama keeps the model loaded between sentences |
@@ -77,7 +83,7 @@ Press **Demo** (the ▶ circle in the bottom toolbar). It plays one stop per dom
 
 ## Voice commands
 
-With a Claude key (or an Ollama model, see above), just talk: BoardBol works out what you want from the sentence, the board and what you said before, and runs several steps if one sentence asks for them ("make an array 1 to 10 and search for 7"). Short playback words (pause, slower, next, undo) are handled instantly on the laptop. Normal teaching talk is ignored silently. With neither, the phrasings below work. Starting with **"Board, …"** works in both. The list is in the app: press the speech-bubble button or "?".
+With a model set up (a Claude, OpenAI or Gemini key, or an Ollama model; see above), just talk: BoardBol works out what you want from the sentence, the board and what you said before, and runs several steps if one sentence asks for them ("make an array 1 to 10 and search for 7"). Short playback words (pause, slower, next, undo) are handled instantly on the laptop. Normal teaching talk is ignored silently. Without one, the phrasings below work. Starting with **"Board, …"** works in both. The list is in the app: press the speech-bubble button or "?".
 
 Partial requests work: "only make an array of 10 elements" draws 10 empty boxes, and "add some numbers" fills them.
 
@@ -148,7 +154,7 @@ React 18, TypeScript and Vite in `web/`; Node 20 and Express in `server/`; no da
 ```
 mic → speech recognition (browser)
     → playback words (pause, undo…): instant, local
-    → Claude or an Ollama model: sentence + board state + recent turns → 0–4 actions
+    → Claude, OpenAI, Gemini or an Ollama model: sentence + board state + recent turns → 0–4 actions
     → otherwise: normalise (Hinglish, number words) → vocabulary fix → rule parser
     → scene check → scene steps → player → SVG canvas, captions and speech
 ```

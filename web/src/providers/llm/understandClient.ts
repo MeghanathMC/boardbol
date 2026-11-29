@@ -6,7 +6,7 @@ export type AiStatus = 'unknown' | 'ready' | 'key not set' | 'unavailable';
 /** Which model understands speech, as the server reports it (never any key). */
 export interface AiInfo {
   status: AiStatus;
-  provider: 'anthropic' | 'ollama' | 'none';
+  provider: 'anthropic' | 'openai' | 'gemini' | 'ollama' | 'none';
   model: string | null;
   mode: 'first' | 'fallback';
   timeoutMs: number;
@@ -56,7 +56,7 @@ interface ServerUnderstanding {
 
 
 /**
- * Understander backed by POST /api/understand (Claude Haiku 5.5 on the server).
+ * Understander backed by POST /api/understand (Claude, OpenAI, Gemini or Ollama on the server).
  * Returns null on "key not set", errors and timeouts, so the pipeline falls
  * back to the rule parser and the board keeps working.
  */

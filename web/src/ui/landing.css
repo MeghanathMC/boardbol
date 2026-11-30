@@ -92,66 +92,80 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  height: 48px;
-  padding: 0 22px;
-  border-radius: 12px;
-  font: 600 15px/1 var(--font);
+  gap: 12px;
+  height: 52px;
+  padding: 0 28px;
+  border-radius: 2px;
+  font: 600 14px/1 var(--font);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
   transition:
     transform 120ms ease,
-    box-shadow 160ms ease,
     background 160ms ease,
-    opacity 160ms ease;
+    border-color 160ms ease,
+    color 160ms ease;
 }
 
 .l-btn:active:not(:disabled) {
   transform: translateY(1px);
 }
 
+/* Primary calls to action lead with an arrow that nudges on hover. */
+.l-btn-arrow::before {
+  content: '→';
+  font-size: 18px;
+  letter-spacing: 0;
+  transition: transform 160ms ease;
+}
+
+.l-btn-arrow:hover:not(:disabled)::before {
+  transform: translateX(3px);
+}
+
 .l-btn-sm {
-  height: 38px;
-  padding: 0 16px;
-  font-size: 14px;
-  border-radius: 10px;
+  height: 40px;
+  padding: 0 18px;
+  font-size: 12.5px;
 }
 
 .l-btn-primary {
-  border: none;
+  border: 1px solid var(--accent);
   background: var(--accent);
   color: var(--accent-contrast);
-  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 .l-btn-primary:hover:not(:disabled) {
-  box-shadow: 0 10px 30px color-mix(in srgb, var(--accent) 42%, transparent);
+  background: color-mix(in srgb, var(--accent) 86%, var(--text));
+  border-color: color-mix(in srgb, var(--accent) 86%, var(--text));
 }
 
-.l-btn-primary:disabled {
-  opacity: 0.55;
-  box-shadow: none;
+.l-btn-primary:disabled,
+.l-btn-ghost:disabled {
+  opacity: 0.5;
   cursor: default;
 }
 
 .l-btn-ghost {
-  border: 1px solid var(--border);
-  background: var(--panel);
+  border: 1px solid color-mix(in srgb, var(--text) 22%, transparent);
+  background: transparent;
   color: var(--text);
 }
 
-.l-btn-ghost:hover {
-  background: var(--hover);
+.l-btn-ghost:hover:not(:disabled) {
+  border-color: var(--text);
 }
 
 .l-btn-light {
-  border: none;
+  border: 1px solid #ffffff;
   background: #ffffff;
   color: #111114;
 }
 
 .l-btn-light:hover {
-  box-shadow: 0 10px 30px rgb(255 255 255 / 0.18);
+  background: #ececef;
 }
 
 /* Hero */

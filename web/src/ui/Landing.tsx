@@ -281,7 +281,7 @@ export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) 
             </h1>
             <p className="l-lead">Speak the concept in English or Hinglish. BoardBol draws it on the board as you teach: loops, recursion, graphs, projectiles and atoms, step by step.</p>
             <div className="l-cta">
-              <button type="button" className="l-btn l-btn-primary" onClick={start}>
+              <button type="button" className="l-btn l-btn-arrow l-btn-primary" onClick={start}>
                 Start teaching, free
               </button>
               <button type="button" className="l-btn l-btn-ghost" onClick={demo}>
@@ -452,7 +452,7 @@ export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) 
       <section className="l-final">
         <div className="l-wrap">
           <h2>Your next “but how?” deserves <em>a better answer.</em></h2>
-          <button type="button" className="l-btn l-btn-light" onClick={start}>
+          <button type="button" className="l-btn l-btn-arrow l-btn-light" onClick={start}>
             Start teaching, free
           </button>
         </div>

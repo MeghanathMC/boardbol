@@ -1,10 +1,9 @@
 /**
  * Demo mode script (T33). Each line is fed through the same handleUtterance()
  * that live voice uses, so the demo can only show what voice really does.
- * One stop per domain, in the order of the demo video:
- * computer science (arrays, search, sorting, linked list, graphs, code in
- * memory), maths,
- * physics, chemistry.
+ * One stop per domain, in the order of the demo video: arrays, search,
+ * sorting and a linked list, then a graph, Pythagoras, atoms and a
+ * projectile, so every subject appears early, and code in memory last.
  */
 export interface DemoLine {
   /** What the teacher "says". */
@@ -30,20 +29,22 @@ export const DEMO_SCRIPT: DemoLine[] = [
   { transcript: 'linked list 3, 7, 9' },
   { transcript: 'insert 5 after 3' },
 
+  // Then variety first, so every subject shows up early: a graph, a triangle,
+  // atoms and a projectile.
   // Graphs: Dijkstra's shortest path on the sample graph
   { transcript: 'shortest path from A to F', pauseAfter: 2200 },
-
-  // Code in memory: a for loop running line by line, then the same program in Python
-  { transcript: 'sum of 1 to 3 using a for loop', pauseAfter: 1600 },
-  { transcript: 'show it in python', pauseAfter: 2200 },
 
   // Maths
   { transcript: 'right triangle with sides 3 and 4, show squares', pauseAfter: 2000 },
 
+  // Chemistry, the second line in Hinglish
+  { transcript: 'show the structure of sodium', pauseAfter: 1600 },
+  { transcript: 'chlorine ka atomic structure', pauseAfter: 2000 },
+
   // Physics
   { transcript: 'throw a ball at 45 degrees at 20 metres per second', pauseAfter: 2000 },
 
-  // Chemistry, ending in Hinglish
-  { transcript: 'show the structure of sodium', pauseAfter: 1600 },
-  { transcript: 'chlorine ka atomic structure', pauseAfter: 2500 },
+  // Code in memory: a for loop running line by line, then the same program in Python
+  { transcript: 'sum of 1 to 3 using a for loop', pauseAfter: 1600 },
+  { transcript: 'show it in python', pauseAfter: 2500 },
 ];

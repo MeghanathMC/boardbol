@@ -33,15 +33,14 @@ describe('demo script', () => {
       'applied', // linked list
       'applied', // insert 5 after 3
       'applied', // Dijkstra A -> F
-      'applied', // for loop: sum of 1 to 3, in memory
-      'applied', // the same program in Python
       'applied', // right triangle
-      'applied', // projectile
       'applied', // sodium
       'applied', // chlorine (Hinglish)
+      'applied', // projectile
+      'applied', // for loop: sum of 1 to 3, in memory
+      'applied', // the same program in Python
     ]);
-    expect(useBoard.getState().scene).toBe('atom');
-    expect(useBoard.getState().params).toMatchObject({ element: 'Chlorine' });
+    expect(useBoard.getState().scene).toBe('code');
   });
 
   it('visits every domain', async () => {

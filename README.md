@@ -54,8 +54,9 @@ docker compose up --build
 - a linked-list insert
 - Dijkstra’s shortest path
 - Pythagoras
+- sodium and chlorine atoms, the second in Hinglish
 - projectile motion
-- sodium and chlorine atoms, in Hinglish
+- a for loop running in memory, then the same program in Python
 
 ## Optional keys
 

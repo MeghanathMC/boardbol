@@ -50,12 +50,12 @@ docker compose up --build
 
 **No microphone?** Press **Play the demo** (▶ in the bottom toolbar). It plays one stop per subject through the same pipeline as live voice:
 - an array with binary search
-- bubble sort and merge sort
 - a linked-list insert
 - Dijkstra’s shortest path
 - Pythagoras
 - sodium and chlorine atoms, the second in Hinglish
 - projectile motion
+- bubble sort and merge sort
 - a for loop running in memory, then the same program in Python
 
 ## Optional keys

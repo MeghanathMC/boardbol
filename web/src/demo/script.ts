@@ -1,9 +1,9 @@
 /**
  * Demo mode script (T33). Each line is fed through the same handleUtterance()
  * that live voice uses, so the demo can only show what voice really does.
- * One stop per domain, in the order of the demo video: arrays, search,
- * sorting and a linked list, then a graph, Pythagoras, atoms and a
- * projectile, so every subject appears early, and code in memory last.
+ * One stop per domain, in the order of the demo video: arrays, search and a
+ * linked list, then a graph, Pythagoras, atoms and a projectile, so every
+ * subject appears early, then sorting, and code in memory last.
  */
 export interface DemoLine {
   /** What the teacher "says". */
@@ -20,10 +20,6 @@ export const DEMO_SCRIPT: DemoLine[] = [
 
   // Normal teaching talk that isn't a command changes nothing.
   { transcript: 'So you see, every step throws away half of the boxes', pauseAfter: 1600 },
-
-  // Sorting: two algorithms
-  { transcript: 'bubble sort 7 3 9 1 5', pauseAfter: 1600 },
-  { transcript: 'merge sort 8 3 5 1 9 2', pauseAfter: 1600 },
 
   // Linked list
   { transcript: 'linked list 3, 7, 9' },
@@ -43,6 +39,10 @@ export const DEMO_SCRIPT: DemoLine[] = [
 
   // Physics
   { transcript: 'throw a ball at 45 degrees at 20 metres per second', pauseAfter: 2000 },
+
+  // Sorting: two algorithms
+  { transcript: 'bubble sort 7 3 9 1 5', pauseAfter: 1600 },
+  { transcript: 'merge sort 8 3 5 1 9 2', pauseAfter: 1600 },
 
   // Code in memory: a for loop running line by line, then the same program in Python
   { transcript: 'sum of 1 to 3 using a for loop', pauseAfter: 1600 },

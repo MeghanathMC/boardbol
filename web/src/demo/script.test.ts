@@ -28,8 +28,6 @@ describe('demo script', () => {
       'applied', // array 5..14
       'applied', // "minary" search, fixed to binary
       'ignored', // talk that isn't a command
-      'applied', // bubble sort
-      'applied', // merge sort
       'applied', // linked list
       'applied', // insert 5 after 3
       'applied', // Dijkstra A -> F
@@ -37,6 +35,8 @@ describe('demo script', () => {
       'applied', // sodium
       'applied', // chlorine (Hinglish)
       'applied', // projectile
+      'applied', // bubble sort
+      'applied', // merge sort
       'applied', // for loop: sum of 1 to 3, in memory
       'applied', // the same program in Python
     ]);

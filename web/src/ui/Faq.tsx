@@ -9,7 +9,7 @@ const FAQS: readonly { id: string; q: string; a: string }[] = [
   {
     id: 'free',
     q: 'Is it free?',
-    a: 'You can try it free: 3 boards in English with the built-in voice commands, no account needed. Pro, coming soon at ₹1,499 a month, adds unlimited boards, Hindi and Hinglish, free-form speech, your own code and replays you can share with students. Students of government schools and colleges get Pro free by uploading their student ID card.',
+    a: 'You can try it free: 3 boards in English with the core voice commands, no account needed. Pro, coming soon at ₹1,499 a month, adds unlimited boards, Hindi and Hinglish, natural speech with follow up questions, your own code and replays you can share with students. Students of government schools and colleges get Pro free by uploading their student ID card.',
   },
   {
     id: 'hindi',
@@ -20,6 +20,11 @@ const FAQS: readonly { id: string; q: string; a: string }[] = [
     id: 'browsers',
     q: 'Which browsers and devices work?',
     a: 'A laptop with a microphone, connected to a projector or a TV. Chrome and Edge always work; with BoardBol’s Indian speech recognition switched on, any modern browser does. Voice needs an internet connection; the drawing runs on your computer.',
+  },
+  {
+    id: 'offline',
+    q: 'Does it need AI or the internet?',
+    a: 'The drawing runs on your computer, and the core voice commands need no AI at all. Natural speech can use an open model on the school’s own laptop. Speech recognition needs an internet connection.',
   },
   {
     id: 'mistakes',
@@ -46,7 +51,7 @@ export function Faq() {
           <h2 id="faq-title" className="faq-title">
             Questions, <em>answered.</em>
           </h2>
-          <p className="faq-sub">The things teachers ask most. Still unsure? Open BoardBol and try it: no sign-up, nothing to install.</p>
+          <p className="faq-sub">The things teachers ask most. Still unsure? Open BoardBol and try it: no account, nothing to install.</p>
         </div>
         <div className="faq-list">
           <Accordion.Root type="single" collapsible defaultValue={FAQS[0]?.id}>

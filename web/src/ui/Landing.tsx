@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { Domain } from '../core/types';
 import { runDemo } from '../demo/runDemo';
 import { getScene } from '../scenes/registry';
@@ -121,10 +121,10 @@ function useThumb(said: string[], pick: 'last' | number = 'last') {
 }
 
 const SUBJECTS: { domain: Domain; title: string; topics: string; said: string[]; pick?: number }[] = [
-  { domain: 'cs', title: 'Computer science', topics: 'Arrays, searching, sorting, linked lists, graphs, loops, functions and recursion', said: ['shortest path from A to F'] },
-  { domain: 'maths', title: 'Maths', topics: 'Right triangles and Pythagoras, with the squares on each side', said: ['right triangle with sides 3 and 4, show squares'] },
-  { domain: 'physics', title: 'Physics', topics: 'Projectile motion: velocity split, flight, maximum height and range', said: ['throw a ball at 60 degrees at 18 metres per second'] },
-  { domain: 'chemistry', title: 'Chemistry', topics: 'Atomic structure: nucleus and electron shells for the first 20 elements', said: ['show the structure of chlorine'] },
+  { domain: 'cs', title: 'Computer science', topics: 'Arrays, sorting, graphs, loops and recursion', said: ['shortest path from A to F'] },
+  { domain: 'maths', title: 'Maths', topics: 'Pythagoras, with the squares on each side', said: ['right triangle with sides 3 and 4, show squares'] },
+  { domain: 'physics', title: 'Physics', topics: 'Projectiles: flight, height and range', said: ['throw a ball at 60 degrees at 18 metres per second'] },
+  { domain: 'chemistry', title: 'Chemistry', topics: 'Atoms: shells for the first 20 elements', said: ['show the structure of chlorine'] },
 ];
 
 function SubjectCard({ s }: { s: (typeof SUBJECTS)[number] }) {
@@ -142,12 +142,79 @@ function SubjectCard({ s }: { s: (typeof SUBJECTS)[number] }) {
 
 const PHRASES = [
   { said: '12 ko search karo', means: 'Binary search finds 12, step by step', lang: 'Hinglish' },
-  { said: 'A se F tak shortest path', means: 'Dijkstra’s algorithm from A to F', lang: 'Hinglish' },
   { said: 'sodium ka structure dikhao', means: 'The Bohr model of sodium', lang: 'Hinglish' },
-  { said: '3 ka table', means: 'A multiplication-table loop, in memory', lang: 'Hinglish' },
   { said: 'Throw a ball at 45 degrees', means: 'A projectile with its height and range', lang: 'English' },
-  { said: 'Now show it in Python', means: 'The same program, in another language', lang: 'English' },
 ];
+
+const TAGLINE = ['Students stop memorising.', 'They watch every step, and remember it.'];
+
+/**
+ * The tagline, lit word by word as it scrolls past a line across the middle
+ * of the screen. Each word stays lit once reached.
+ */
+function TaglineReveal() {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    const words = ref.current?.querySelectorAll<HTMLElement>('.tl-word');
+    if (!words || reducedMotion() || typeof IntersectionObserver === 'undefined') {
+      words?.forEach((w) => w.classList.add('is-lit'));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) {
+            e.target.classList.add('is-lit');
+            io.unobserve(e.target);
+          }
+        }
+      },
+      { rootMargin: '0px 0px -45% 0px' },
+    );
+    words.forEach((w) => io.observe(w));
+    return () => io.disconnect();
+  }, []);
+  return (
+    <section className="l-tagline" aria-label={TAGLINE.join(' ')}>
+      <div className="l-wrap">
+        <h2 ref={ref} aria-hidden="true">
+          {TAGLINE.map((line, n) => (
+            <span key={n} className="tl-line">
+              {line.split(' ').map((w, m) => (
+                <span key={m} className="tl-word">
+                  {w}{' '}
+                </span>
+              ))}
+            </span>
+          ))}
+        </h2>
+      </div>
+    </section>
+  );
+}
+
+/** Sections rise and fade in once as they enter the screen. */
+function useScrollReveal(root: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = root.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const items = el.querySelectorAll<HTMLElement>('.l-section, .l-final');
+    el.classList.add('reveal-on');
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) {
+            e.target.classList.add('is-in');
+            io.unobserve(e.target);
+          }
+        }
+      },
+      { rootMargin: '0px 0px -10% 0px', threshold: 0.05 },
+    );
+    items.forEach((i) => io.observe(i));
+    return () => io.disconnect();
+  }, [root]);
+}
 
 const NEXT_LANGUAGES = ['हिन्दी', 'தமிழ்', 'తెలుగు', 'বাংলা', 'मराठी', 'ಕನ್ನಡ', 'ગુજરાતી', 'മലയാളം'];
 
@@ -167,9 +234,9 @@ function Pricing({ onStart }: { onStart(): void }) {
           <ul>
             <li>3 boards</li>
             <li>English only</li>
-            <li>Built-in voice commands</li>
+            <li>Core voice commands</li>
             <li>Limited runs a day</li>
-            <li>7-day replay history</li>
+            <li>Replay history for 7 days</li>
           </ul>
         </article>
         <article className="plan plan-pro">
@@ -180,14 +247,14 @@ function Pricing({ onStart }: { onStart(): void }) {
             <span className="amount">₹1,499</span>
             <span className="per">/ month</span>
           </p>
-          <p className="price-note">14-day free trial</p>
+          <p className="price-note">Free for 14 days</p>
           <button type="button" className="l-btn l-btn-primary" disabled>
             Launching soon
           </button>
           <ul>
             <li>Unlimited boards</li>
             <li>Hindi, Hinglish and new Indian languages first</li>
-            <li>Talk naturally, with follow-ups</li>
+            <li>Talk naturally, with follow up questions</li>
             <li>Indian speech recognition and voice</li>
             <li>Run your own C, Java or Python code</li>
             <li>Replay links for students, on every device</li>
@@ -225,6 +292,7 @@ export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) 
   const setTheme = useBoard((s) => s.setTheme);
   const codeThumb = useThumb(['factorial of 4 using recursion'], 11);
   const topRef = useRef<HTMLDivElement>(null);
+  useScrollReveal(topRef);
 
   const go = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
   const start = () => showApp();
@@ -248,7 +316,7 @@ export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) 
           <nav className="l-links" aria-label="Sections">
             <button type="button" onClick={() => go('problem')}>Why</button>
             <button type="button" onClick={() => go('how')}>How it works</button>
-            <button type="button" onClick={() => go('languages')}>Languages</button>
+            <button type="button" onClick={() => go('subjects')}>Subjects</button>
             <button type="button" onClick={() => go('pricing')}>Pricing</button>
             <button type="button" onClick={() => go('faq')}>FAQ</button>
           </nav>
@@ -279,7 +347,7 @@ export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) 
               <br />
               Watch it <em className="l-grad">come alive.</em>
             </h1>
-            <p className="l-lead">Speak the concept in English or Hinglish. BoardBol draws it on the board as you teach: loops, recursion, graphs, projectiles and atoms, step by step.</p>
+            <p className="l-lead">Say the concept in English or Hinglish. BoardBol draws it on the classroom screen, step by step, while you teach.</p>
             <div className="l-cta">
               <button type="button" className="l-btn l-btn-arrow l-btn-primary" onClick={start}>
                 Start teaching, free
@@ -289,9 +357,9 @@ export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) 
               </button>
             </div>
             <p className="l-trust">
-              <span>No sign-up</span>
+              <span>No account needed</span>
               <span>Runs in your browser</span>
-              <span>Built in India</span>
+              <span>629 automated tests</span>
             </p>
           </div>
           <LiveBoard />
@@ -315,35 +383,20 @@ export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) 
         </div>
       </div>
 
-      <Section id="problem" eyebrow="The problem" title={<>Chalk can’t move. <em>Concepts do.</em></>} sub="The moment a student asks “but how does it work?”, the answer is something moving: a loop changing a value, a call waiting on the stack, a ball in flight.">
-        <div className="l-cards3">
-          <article className="l-card">
-            <span className="l-num">01</span>
-            <h3>Students memorise instead of understanding</h3>
-            <p>What happens inside a loop or a recursive call is invisible on a static board, so it gets learnt by heart, and a new question breaks it.</p>
-          </article>
-          <article className="l-card">
-            <span className="l-num">02</span>
-            <h3>Animations are made before class</h3>
-            <p>Videos and 3D lessons are fixed in advance. They can’t follow the question a student asks in the middle of the lesson.</p>
-          </article>
-          <article className="l-card">
-            <span className="l-num">03</span>
-            <h3>Tools expect English commands</h3>
-            <p>Indian classrooms teach in a mix of English and Hindi. Software that only follows exact English commands slows the teacher down.</p>
-          </article>
-        </div>
-      </Section>
-
-      <section className="l-section l-scene" aria-labelledby="scene-title">
+      <section id="problem" className="l-section" aria-labelledby="problem-title">
         <div className="l-wrap">
           <div className="l-head l-head-center">
-            <p className="l-eyebrow">In the classroom</p>
-            <h2 id="scene-title" className="l-title">
-              One sentence. <em>The whole class sees it.</em>
+            <p className="l-eyebrow">Why BoardBol</p>
+            <h2 id="problem-title" className="l-title">
+              Chalk can’t move. <em>Concepts do.</em>
             </h2>
-            <p className="l-sub">The teacher says “12 ko search karo”. The projector shows the search finding 12, step by step, and answers in the class’s own words.</p>
+            <p className="l-sub">A loop, a recursive call or a ball in flight is something moving. On a still board it gets memorised, not understood.</p>
           </div>
+          <ul className="l-problems">
+            <li>Students learn by heart, and a new question breaks it</li>
+            <li>Videos are made before class and can’t take a doubt</li>
+            <li>Tools expect exact English, not how India teaches</li>
+          </ul>
           <figure className="l-scene-figure">
             <img
               src={classroom1200}
@@ -355,6 +408,7 @@ export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) 
               decoding="async"
               alt="A teacher says “12 ko search karo”. The projected BoardBol board runs a binary search and finds 12 at index 2, with the caption “12 mila, index 2 par”, while students watch from their desks."
             />
+            <figcaption>The teacher says “12 ko search karo”. The whole class watches the search find 12.</figcaption>
           </figure>
         </div>
       </section>
@@ -364,25 +418,25 @@ export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) 
           <li>
             <span className="l-step-n">1</span>
             <h3>Speak naturally</h3>
-            <p>Press Space and talk the way you teach. Teaching talk is ignored; requests are drawn.</p>
+            <p>Press Space and talk the way you teach.</p>
             <p className="l-quote">“1 se 5 tak for loop chalao”</p>
           </li>
           <li>
             <span className="l-step-n">2</span>
             <h3>It understands the moment</h3>
-            <p>Follow-ups use what is already on the board, so “now from B” or “try 30 degrees” just work.</p>
+            <p>Follow up questions use what is already on the board.</p>
             <p className="l-quote">“Now show it in Python”</p>
           </li>
           <li>
             <span className="l-step-n">3</span>
             <h3>It draws, step by step</h3>
-            <p>Every step is captioned. Slow it down, go back, or replay it when a student asks again.</p>
-            <p className="l-quote">“Slower” · “Replay” · “Show the previous one”</p>
+            <p>Every step has a caption. Slow it down or replay it.</p>
+            <p className="l-quote">“Slower” · “Replay”</p>
           </li>
         </ol>
       </Section>
 
-      <Section id="languages" eyebrow="Made for India" title={<>It speaks the way <em>India teaches.</em></>} sub="Switch between English and Hindi in the same sentence. BoardBol understands both, and every one of these lines works today." tone="dark">
+      <Section id="languages" eyebrow="Made for India" title={<>It speaks the way <em>India teaches.</em></>} sub="Mix English and Hindi in one sentence. Every line here works today." tone="dark">
         <div className="l-phrases">
           {PHRASES.map((p) => (
             <div key={p.said} className="l-phrase">
@@ -394,7 +448,7 @@ export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) 
         </div>
       </Section>
 
-      <Section id="subjects" eyebrow="Four subjects" title={<>One board for the <em>whole timetable.</em></>}>
+      <Section id="subjects" eyebrow="Four subjects" title={<>One board for <em>the whole timetable.</em></>}>
         <div className="l-subjects">
           {SUBJECTS.map((s) => (
             <SubjectCard key={s.domain} s={s} />
@@ -407,12 +461,11 @@ export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) 
           <div>
             <p className="l-eyebrow">See inside the computer</p>
             <h2 className="l-title">Code, <em>running in memory.</em></h2>
-            <p className="l-sub">Type, paste or say a program. BoardBol runs it line by line and shows what the computer does: each variable in memory, every loop check, the call stack growing and unwinding.</p>
+            <p className="l-sub">Say, type or paste a program. BoardBol runs it line by line and shows every variable and every call.</p>
             <ul className="l-ticks">
               <li>C, Java and Python, switch with one word</li>
-              <li>Stack and heap, with arrays and their addresses</li>
               <li>Recursion: every call a frame, every return a value</li>
-              <li>Mistakes explained, from index out of bounds to stack overflow</li>
+              <li>Mistakes explained, like an index out of bounds</li>
             </ul>
             <button type="button" className="l-btn l-btn-ghost" onClick={() => tryExample('factorial of 4 using recursion', 'Recursion and the call stack')}>
               Try recursion
@@ -422,28 +475,9 @@ export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) 
         </div>
       </section>
 
-      <Section id="classroom" eyebrow="Built for real classrooms" title={<>Ready for <em>the projector.</em></>} tone="soft">
-        <div className="l-cards4">
-          <article className="l-mini">
-            <h3>Captions on every step</h3>
-            <p>Seen and heard: each step is written, and can be spoken aloud.</p>
-          </article>
-          <article className="l-mini">
-            <h3>Replays</h3>
-            <p>Show any earlier animation again, exactly as it was, in one click.</p>
-          </article>
-          <article className="l-mini">
-            <h3>Your pace</h3>
-            <p>From 0.25× to 2×. Every movement slows down, not just the pauses.</p>
-          </article>
-          <article className="l-mini">
-            <h3>Works without AI</h3>
-            <p>Built-in phrases need no AI at all. Free-form speech can run on an open model on the school’s own laptop.</p>
-          </article>
-        </div>
-      </Section>
+      <TaglineReveal />
 
-      <Section id="pricing" eyebrow="Pricing" title={<>Try it free. <em>Teach with Pro.</em></>} sub="Start now with no account. Pro unlocks every language, free-form speech and your own code.">
+      <Section id="pricing" eyebrow="Pricing" title={<>Try it free. <em>Teach with Pro.</em></>} sub="Start now with no account. Pro unlocks every language, natural speech and your own code.">
         <Pricing onStart={start} />
       </Section>
 
@@ -463,7 +497,7 @@ export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) 
           <span className="l-brand-sm">
             <LogoMark size={20} /> BoardBol
           </span>
-          <span>Voice-first teaching board · Made in India</span>
+          <span>India’s voice-first teaching board</span>
           <span>© 2026 BoardBol</span>
         </div>
       </footer>

@@ -9,7 +9,7 @@ const FAQS: readonly { id: string; q: string; a: string }[] = [
   {
     id: 'free',
     q: 'Is it free?',
-    a: 'Yes, for every teacher. Every subject, every topic and the built-in phrases are free. Pro, coming soon, adds unlimited free-form speech, boards on every device and replays you can share with students.',
+    a: 'You can try it free: 3 boards in English with the built-in voice commands, no account needed. Pro, coming soon at ₹1,499 a month, adds unlimited boards, Hindi and Hinglish, free-form speech, your own code and replays you can share with students. Students of government schools and colleges get Pro free by uploading their student ID card.',
   },
   {
     id: 'hindi',

@@ -152,21 +152,12 @@ const PHRASES = [
 const NEXT_LANGUAGES = ['हिन्दी', 'தமிழ்', 'తెలుగు', 'বাংলা', 'मराठी', 'ಕನ್ನಡ', 'ગુજરાતી', 'മലയാളം'];
 
 function Pricing({ onStart }: { onStart(): void }) {
-  const [yearly, setYearly] = useState(true);
   return (
     <>
-      <div className="billing" role="radiogroup" aria-label="Billing period">
-        <button type="button" role="radio" aria-checked={!yearly} className={!yearly ? 'is-on' : ''} onClick={() => setYearly(false)}>
-          Monthly
-        </button>
-        <button type="button" role="radio" aria-checked={yearly} className={yearly ? 'is-on' : ''} onClick={() => setYearly(true)}>
-          Yearly <span className="save">Save 37%</span>
-        </button>
-      </div>
       <div className="plans">
         <article className="plan">
           <h3>Free</h3>
-          <p className="plan-for">For every teacher, forever</p>
+          <p className="plan-for">Try it in your next class</p>
           <p className="price">
             <span className="amount">₹0</span>
           </p>
@@ -174,37 +165,56 @@ function Pricing({ onStart }: { onStart(): void }) {
             Start teaching
           </button>
           <ul>
-            <li>All four subjects and every topic</li>
-            <li>Built-in phrases in English and Hinglish</li>
-            <li>Code in memory: C, Java and Python</li>
-            <li>Unlimited boards and replays on your device</li>
-            <li>Speak freely: 25 sentences a day</li>
-            <li>Run an open model on your own computer</li>
+            <li>3 boards</li>
+            <li>English only</li>
+            <li>Built-in voice commands</li>
+            <li>Core topics in all four subjects</li>
+            <li>Code in memory for built-in examples</li>
+            <li>“Made with BoardBol” on the board</li>
           </ul>
         </article>
         <article className="plan plan-pro">
           <p className="plan-badge">Coming soon</p>
           <h3>Pro</h3>
-          <p className="plan-for">For teachers who teach every day</p>
+          <p className="plan-for">For teachers and trainers</p>
           <p className="price">
-            <span className="amount">{yearly ? '₹1,499' : '₹199'}</span>
-            <span className="per">{yearly ? '/ year' : '/ month'}</span>
+            <span className="amount">₹1,499</span>
+            <span className="per">/ month</span>
           </p>
-          <p className="price-note">{yearly ? 'About ₹125 a month' : 'Billed monthly'}</p>
+          <p className="price-note">14-day free trial</p>
           <button type="button" className="l-btn l-btn-primary" disabled>
             Launching soon
           </button>
           <ul>
-            <li>Everything in Free</li>
-            <li>Speak freely without limits, with follow-ups</li>
-            <li>Your boards on every device</li>
-            <li>Share a replay link with students</li>
-            <li>Export a lesson as a video for WhatsApp</li>
-            <li>New Indian languages first</li>
+            <li>Unlimited boards</li>
+            <li>Hindi, Hinglish and new Indian languages first</li>
+            <li>Talk naturally, with follow-ups</li>
+            <li>Indian speech recognition and voice</li>
+            <li>Run your own C, Java or Python code</li>
+            <li>Replay links for students, on every device</li>
+          </ul>
+        </article>
+        <article className="plan">
+          <h3>Institutes</h3>
+          <p className="plan-for">Coding and coaching institutes, schools</p>
+          <p className="price">
+            <span className="amount">Per trainer</span>
+          </p>
+          <button type="button" className="l-btn l-btn-ghost" disabled>
+            Launching soon
+          </button>
+          <ul>
+            <li>Pro for every trainer</li>
+            <li>Your institute’s logo on the board</li>
+            <li>Students replay lessons at home</li>
+            <li>Usage reports for the institute</li>
+            <li>Onboarding and trainer training</li>
           </ul>
         </article>
       </div>
-      <p className="plans-note">Schools and coaching institutes: one plan for every teacher, with training, coming soon.</p>
+      <p className="plans-note">
+        <strong>Students of government schools and colleges:</strong> Pro is free. Upload your student ID card to verify.
+      </p>
     </>
   );
 }
@@ -425,7 +435,7 @@ export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) 
         </div>
       </Section>
 
-      <Section id="pricing" eyebrow="Pricing" title={<>Free for <em>every teacher.</em></>} sub="Start now with no account. Pro adds unlimited free-form speech and sharing when it launches.">
+      <Section id="pricing" eyebrow="Pricing" title={<>Try it free. <em>Teach with Pro.</em></>} sub="Start now with no account. Pro unlocks every language, free-form speech and your own code.">
         <Pricing onStart={start} />
       </Section>
 

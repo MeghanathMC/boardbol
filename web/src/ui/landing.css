@@ -1,6 +1,8 @@
 /* ---------- Landing page ---------- */
 
 .landing {
+  /* Hero highlight: a warm saffron, deeper on light backgrounds for contrast. */
+  --hl: #c2570c;
   height: 100%;
   overflow-y: auto;
   scroll-behavior: smooth;
@@ -14,6 +16,16 @@
   width: min(1180px, 100%);
   margin: 0 auto;
   padding: 0 28px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .landing {
+    --hl: #f5a63d;
+  }
+}
+
+:root[data-theme='dark'] .landing {
+  --hl: #f5a63d;
 }
 
 /* Nav */
@@ -156,8 +168,8 @@
   inset: -20% -10% auto;
   height: 720px;
   background:
-    radial-gradient(600px 360px at 78% 30%, color-mix(in srgb, var(--accent) 20%, transparent), transparent 70%),
-    radial-gradient(420px 300px at 8% 10%, color-mix(in srgb, #ff9933 12%, transparent), transparent 70%);
+    radial-gradient(600px 360px at 78% 30%, color-mix(in srgb, var(--text) 6%, transparent), transparent 70%),
+    radial-gradient(420px 300px at 8% 10%, color-mix(in srgb, var(--hl) 12%, transparent), transparent 70%);
   pointer-events: none;
 }
 
@@ -227,10 +239,7 @@
 }
 
 .l-grad {
-  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 50%, #ff7a59));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--hl);
 }
 
 .l-lead {
@@ -763,47 +772,9 @@
 
 /* Pricing */
 
-.billing {
-  display: inline-flex;
-  gap: 4px;
-  margin-bottom: 28px;
-  padding: 4px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--panel);
-}
-
-.billing button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 36px;
-  padding: 0 16px;
-  border: none;
-  border-radius: 9px;
-  background: none;
-  color: var(--muted);
-  font: 600 14px/1 var(--font);
-  cursor: pointer;
-}
-
-.billing button.is-on {
-  background: var(--bg);
-  color: var(--text);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.1);
-}
-
-.save {
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--found) 18%, transparent);
-  color: var(--found);
-  font-size: 11px;
-}
-
 .plans {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 420px));
+  grid-template-columns: repeat(3, minmax(0, 360px));
   gap: 20px;
 }
 
@@ -1035,12 +1006,6 @@
   margin-left: auto;
   margin-right: auto;
   text-align: center;
-}
-
-#pricing .billing {
-  display: flex;
-  width: fit-content;
-  margin: 0 auto 28px;
 }
 
 #pricing .plans {

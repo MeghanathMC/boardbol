@@ -168,9 +168,8 @@ function Pricing({ onStart }: { onStart(): void }) {
             <li>3 boards</li>
             <li>English only</li>
             <li>Built-in voice commands</li>
-            <li>Core topics in all four subjects</li>
-            <li>Code in memory for built-in examples</li>
-            <li>“Made with BoardBol” on the board</li>
+            <li>Limited runs a day</li>
+            <li>7-day replay history</li>
           </ul>
         </article>
         <article className="plan plan-pro">
@@ -196,13 +195,13 @@ function Pricing({ onStart }: { onStart(): void }) {
         </article>
         <article className="plan">
           <h3>Institutes</h3>
-          <p className="plan-for">Coding and coaching institutes, schools</p>
+          <p className="plan-for">For regulated, high-volume operations</p>
           <p className="price">
-            <span className="amount">Per trainer</span>
+            <span className="amount">Custom</span>
           </p>
-          <button type="button" className="l-btn l-btn-ghost" disabled>
-            Launching soon
-          </button>
+          <a className="l-btn l-btn-ghost" href="tel:+919663126659">
+            Talk to sales
+          </a>
           <ul>
             <li>Pro for every trainer</li>
             <li>Your institute’s logo on the board</li>
@@ -299,6 +298,23 @@ export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) 
         </div>
       </section>
 
+      <div className="l-marquee" aria-label={`Next languages: ${NEXT_LANGUAGES.join(', ')}`}>
+        <span className="l-marquee-label">Next</span>
+        <div className="l-marquee-view" aria-hidden="true">
+          <div className="l-marquee-track">
+            {[0, 1].map((copy) => (
+              <div key={copy} className="l-marquee-set">
+                {NEXT_LANGUAGES.map((l) => (
+                  <span key={l} className="l-marquee-item">
+                    {l}
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+
       <Section id="problem" eyebrow="The problem" title={<>Chalk can’t move. <em>Concepts do.</em></>} sub="The moment a student asks “but how does it work?”, the answer is something moving: a loop changing a value, a call waiting on the stack, a ball in flight.">
         <div className="l-cards3">
           <article className="l-card">
@@ -374,14 +390,6 @@ export function Landing({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) 
               <p className="l-phrase-means">{p.means}</p>
               <span className="l-phrase-lang">{p.lang}</span>
             </div>
-          ))}
-        </div>
-        <div className="l-next">
-          <span className="l-next-label">Next</span>
-          {NEXT_LANGUAGES.map((l) => (
-            <span key={l} className="l-next-lang">
-              {l}
-            </span>
           ))}
         </div>
       </Section>

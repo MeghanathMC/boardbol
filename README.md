@@ -2,6 +2,8 @@
 
 **India’s voice-first teaching board.** A teacher says a concept out loud, in English, Hindi or Hinglish, and the classroom board draws it live, step by step.
 
+**Try it live: [boardbol.vercel.app](https://boardbol.vercel.app)** (use Chrome or Edge for voice, or press **Play the demo**).
+
 > “Make an array 5, 8, 12, 20, 31” → “12 ko search karo”
 > “Factorial of 4 using recursion”
 > “Throw a ball at 45 degrees at 20 metres per second”

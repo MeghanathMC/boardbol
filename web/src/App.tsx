@@ -34,7 +34,7 @@ export function App() {
   const voice = useMemo(
     () =>
       new AutoTTS(
-        () => useBoard.getState().ai.sarvam === true,
+        () => useBoard.getState().ai.sarvamVoice === true,
         () => useBoard.getState().lastLanguage,
       ),
     [],

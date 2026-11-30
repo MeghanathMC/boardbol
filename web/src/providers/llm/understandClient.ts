@@ -14,6 +14,8 @@ export interface AiInfo {
   detail: string | null;
   /** The server can relay speech to Sarvam (a Sarvam key is set). */
   sarvam?: boolean;
+  /** The server can speak with Sarvam's voice (works even where live speech recognition can't). */
+  sarvamVoice?: boolean;
 }
 
 export const NO_AI: AiInfo = { status: 'unknown', provider: 'none', model: null, mode: 'first', timeoutMs: 6000, detail: null };
@@ -24,7 +26,7 @@ export async function fetchAiInfo(): Promise<AiInfo> {
     const res = await fetch('/api/health');
     if (!res.ok) return NO_AI;
     const body = (await res.json()) as {
-      providers?: { llm?: string; stt?: string };
+      providers?: { llm?: string; stt?: string; tts?: string };
       llm?: { provider?: AiInfo['provider']; model?: string | null; mode?: AiInfo['mode'] | null; timeoutMs?: number | null; detail?: string | null };
     };
     const state = body.providers?.llm;
@@ -36,6 +38,7 @@ export async function fetchAiInfo(): Promise<AiInfo> {
       timeoutMs: body.llm?.timeoutMs ?? 6000,
       detail: body.llm?.detail ?? null,
       sarvam: body.providers?.stt === 'ready',
+      sarvamVoice: (body.providers?.tts ?? body.providers?.stt) === 'ready',
     };
   } catch {
     return NO_AI;

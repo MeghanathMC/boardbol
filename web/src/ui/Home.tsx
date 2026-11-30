@@ -4,7 +4,7 @@ import type { Domain } from '../core/types';
 import { runDemo } from '../demo/runDemo';
 import { useBoard } from '../store/board';
 import { load, save } from '../store/persist';
-import { pipeline, runSaid } from '../store/pipeline';
+import { runSaid } from '../store/pipeline';
 import { useProjects, type ProjectMeta } from '../store/projects';
 import { BoardThumb } from './BoardThumb';
 import {
@@ -24,7 +24,6 @@ import {
   PlusIcon,
   ReplaysIcon,
   SearchIcon,
-  SparkIcon,
   StarIcon,
   SunIcon,
   UsersIcon,
@@ -52,10 +51,6 @@ const EXAMPLES: Example[] = [
   { id: 'atom', domain: 'chemistry', title: 'Atomic structure', said: ['show the structure of sodium'] },
 ];
 
-/** Each one works with the built-in phrases alone. */
-const SUGGESTIONS = ['factorial of 4 using recursion', 'shortest path from A to F', 'bubble sort 7 3 9 1 5', 'sodium ka structure dikhao'];
-
-const PROMPT_KEY = 'boardbol.promptHidden';
 const VIEW_KEY = 'boardbol.view';
 
 function ago(at: number): string {
@@ -304,8 +299,8 @@ function Empty({ title, body, action }: { title: string; body: string; action?: 
 }
 
 /**
- * The teacher's workspace: every board they made, starred boards, examples to
- * start from, and a box to describe a concept and have it drawn. Shared
+ * The teacher's workspace: every board they made, starred boards and examples
+ * to start from. Everything is then taught by voice on the board. Shared
  * boards, classes and trash are placeholders for later phases.
  */
 export function Home({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) {
@@ -316,8 +311,6 @@ export function Home({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) {
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
   const [view, setView] = useState<'grid' | 'list'>(() => load(VIEW_KEY, 'grid' as 'grid' | 'list', (v): v is 'grid' | 'list' => v === 'grid' || v === 'list'));
-  const [promptHidden, setPromptHidden] = useState(() => load(PROMPT_KEY, false, (v): v is boolean => typeof v === 'boolean'));
-  const [prompt, setPrompt] = useState('');
   const [starredOpen, setStarredOpen] = useState(true);
 
   const starred = useMemo(() => projects.filter((p) => p.starred), [projects]);
@@ -334,14 +327,6 @@ export function Home({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) {
   const setViewSaved = (v: 'grid' | 'list') => {
     setView(v);
     save(VIEW_KEY, v);
-  };
-
-  /** Draw what was typed on a new board: the built-in phrases first, the AI for free phrasing. */
-  const draw = (text: string) => {
-    const said = text.trim();
-    if (!said) return;
-    create(said.length > 40 ? `${said.slice(0, 38)}…` : said.charAt(0).toUpperCase() + said.slice(1));
-    void pipeline.handleUtterance([{ transcript: said, confidence: 1 }]);
   };
 
   const codeBoard = () => {
@@ -474,49 +459,6 @@ export function Home({ resolvedTheme }: { resolvedTheme: 'light' | 'dark' }) {
         </header>
 
         <div className="ws-content">
-          {!promptHidden && (
-            <section className="ws-prompt" aria-labelledby="prompt-title">
-              <div className="ws-prompt-head">
-                <h2 id="prompt-title">
-                  {t('ws.promptTitle')} <em>{t('ws.promptTitleEm')}</em>
-                </h2>
-                <button
-                  type="button"
-                  className="ws-icon-btn"
-                  aria-label={t('ws.hidePrompt')}
-                  onClick={() => {
-                    setPromptHidden(true);
-                    save(PROMPT_KEY, true);
-                  }}
-                >
-                  <CloseIcon size={16} />
-                </button>
-              </div>
-              <form
-                className="ws-prompt-box"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  draw(prompt);
-                }}
-              >
-                <SparkIcon size={20} />
-                <input value={prompt} onChange={(e) => setPrompt(e.target.value)} placeholder={t('ws.promptPlaceholder')} aria-label={t('ws.promptTitle')} />
-                <button type="submit" className="ws-pill ws-pill-primary" disabled={!prompt.trim()}>
-                  {t('ws.drawIt')}
-                  <ArrowUpIcon size={15} />
-                </button>
-              </form>
-              <div className="ws-suggest">
-                <span className="ws-suggest-label">{t('emptyTry')}</span>
-                {SUGGESTIONS.map((s) => (
-                  <button key={s} type="button" className="ws-suggest-chip" onClick={() => draw(s)}>
-                    {s}
-                  </button>
-                ))}
-              </div>
-            </section>
-          )}
-
           <div className="ws-bar">
             <div className="ws-tabs" role="tablist" aria-label={t('ws.sidebar')}>
               {(['recents', 'starred', 'examples'] as const).map((s) => (
